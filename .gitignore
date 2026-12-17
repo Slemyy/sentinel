@@ -9,6 +9,8 @@ __pycache__/
 !.env.example
 config.json
 *.log
+cache/
+*.sqlite3*
 
 .DS_Store
 .idea/
