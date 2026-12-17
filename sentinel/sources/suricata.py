@@ -9,7 +9,7 @@ from typing import TypedDict
 
 import pandas as pd
 
-from config import load_settings
+from sentinel.config import load_settings
 
 logger = logging.getLogger(__name__)
 COLUMNS = [

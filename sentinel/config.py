@@ -4,7 +4,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,12 @@ class Settings:
     suricata_log_path: Path
     report_dir: Path
     log_dir: Path
+    cache_dir: Path
+
+    # Ограничения публичного API VirusTotal
+    virustotal_request_interval: int
+    virustotal_cache_ttl_hours: int
+    virustotal_max_requests: int
 
     # Пороги анализа и тайм-аут запросов
     cvss_threshold: float
@@ -64,6 +70,10 @@ def load_settings(env_file: Path = ROOT / ".env") -> Settings:
     if not 0 <= cvss <= 10:
         raise ValueError("CVSS_THRESHOLD должен быть в диапазоне от 0 до 10")
 
+    interval = positive_int("VIRUSTOTAL_REQUEST_INTERVAL")
+    if interval < 15:
+        raise ValueError("VIRUSTOTAL_REQUEST_INTERVAL должен быть не меньше 15 секунд")
+
     return Settings(
         virustotal_api_key=value("VIRUSTOTAL_API_KEY"),
         vulners_api_key=value("VULNERS_API_KEY"),
@@ -72,6 +82,10 @@ def load_settings(env_file: Path = ROOT / ".env") -> Settings:
         suricata_log_path=path("SURICATA_LOG_PATH"),
         report_dir=path("REPORT_DIR"),
         log_dir=path("LOG_DIR"),
+        cache_dir=path("CACHE_DIR"),
+        virustotal_request_interval=interval,
+        virustotal_cache_ttl_hours=positive_int("VIRUSTOTAL_CACHE_TTL_HOURS"),
+        virustotal_max_requests=positive_int("VIRUSTOTAL_MAX_REQUESTS"),
         cvss_threshold=cvss,
         dns_threshold=positive_int("DNS_THRESHOLD"),
         dns_window_seconds=positive_int("DNS_WINDOW_SECONDS"),
