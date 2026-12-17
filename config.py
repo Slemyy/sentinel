@@ -1,0 +1,79 @@
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+ROOT = Path(__file__).resolve().parent
+
+
+@dataclass(frozen=True)
+class Settings:
+    # Скрываем ключи и данные чата при выводе настроек в журнал.
+    virustotal_api_key: str = field(repr=False)
+    vulners_api_key: str = field(repr=False)
+    telegram_bot_token: str = field(repr=False)
+    telegram_chat_id: str = field(repr=False)
+
+    # Пути к журналам и отчётам
+    suricata_log_path: Path
+    report_dir: Path
+    log_dir: Path
+
+    # Пороги анализа и тайм-аут запросов
+    cvss_threshold: float
+    dns_threshold: int
+    dns_window_seconds: int
+    request_timeout: int
+
+    @property
+    def telegram_enabled(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_chat_id)
+
+
+def load_settings(env_file: Path = ROOT / ".env") -> Settings:
+    """Загружает настройки и проверяет пути и числовые параметры."""
+    # Переменные окружения имеют приоритет над .env, затем идёт шаблон.
+    defaults = dotenv_values(ROOT / ".env.example", interpolate=False)
+    local = dotenv_values(env_file, interpolate=False)
+    values = {**defaults, **local, **os.environ}
+
+    def value(name: str) -> str:
+        return (values.get(name) or "").strip()
+
+    def path(name: str) -> Path:
+        raw = value(name)
+        if not raw:
+            raise ValueError(f"{name} не может быть пустым")
+        # Относительные пути не зависят от каталога запуска.
+        return ROOT / Path(raw).expanduser()
+
+    def positive_int(name: str) -> int:
+        try:
+            number = int(value(name))
+        except ValueError:
+            raise ValueError(f"{name} должен быть целым числом") from None
+        if number <= 0:
+            raise ValueError(f"{name} должен быть больше нуля")
+        return number
+
+    try:
+        cvss = float(value("CVSS_THRESHOLD"))
+    except ValueError:
+        raise ValueError("CVSS_THRESHOLD должен быть числом") from None
+    if not 0 <= cvss <= 10:
+        raise ValueError("CVSS_THRESHOLD должен быть в диапазоне от 0 до 10")
+
+    return Settings(
+        virustotal_api_key=value("VIRUSTOTAL_API_KEY"),
+        vulners_api_key=value("VULNERS_API_KEY"),
+        telegram_bot_token=value("TELEGRAM_BOT_TOKEN"),
+        telegram_chat_id=value("TELEGRAM_CHAT_ID"),
+        suricata_log_path=path("SURICATA_LOG_PATH"),
+        report_dir=path("REPORT_DIR"),
+        log_dir=path("LOG_DIR"),
+        cvss_threshold=cvss,
+        dns_threshold=positive_int("DNS_THRESHOLD"),
+        dns_window_seconds=positive_int("DNS_WINDOW_SECONDS"),
+        request_timeout=positive_int("REQUEST_TIMEOUT"),
+    )

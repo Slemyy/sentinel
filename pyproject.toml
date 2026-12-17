@@ -5,6 +5,7 @@ requires-python = ">=3.8"
 dependencies = [
     "matplotlib",
     "pandas",
+    "python-dotenv>=1.0.1",
     "requests",
     "seaborn",
 ]
