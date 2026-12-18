@@ -3,15 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import sqlite3
 import time
-from contextlib import closing
 from ipaddress import ip_address
 
 import requests
 
 from sentinel.cli import run
 from sentinel.config import Settings
+from sentinel.storage import ReportCache
 
 logger = logging.getLogger("sentinel.sources.virustotal")
 API_URL = "https://www.virustotal.com/api/v3/ip_addresses"
@@ -43,35 +42,12 @@ def parse_report(payload: dict) -> dict:
 class VirusTotalClient:
     def __init__(self, settings: Settings):
         self.settings = settings
-        self.database = settings.cache_dir / "sentinel.sqlite3"
+        self.cache = ReportCache(
+            settings.cache_dir, "virustotal", settings.virustotal_cache_ttl_hours
+        )
         self.remaining = settings.virustotal_max_requests
         self.next_request = 0.0
         self.stop_reason = None
-
-    def _read_cache(self, ip: str) -> dict | None:
-        if not self.database.exists():
-            return None
-        cutoff = time.time() - self.settings.virustotal_cache_ttl_hours * 3600
-        with closing(sqlite3.connect(self.database)) as db:
-            row = db.execute(
-                "SELECT report, checked_at FROM vt_reports WHERE ip = ? AND checked_at > ?",
-                (ip, cutoff),
-            ).fetchone()
-        if row:
-            return dict(json.loads(row[0]), checked_at=row[1], status="cached")
-        return None
-
-    def _save_cache(self, ip: str, report: dict, checked_at: int) -> None:
-        self.database.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.database)) as db, db:
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS vt_reports ("
-                "ip TEXT PRIMARY KEY, checked_at INTEGER NOT NULL, report TEXT NOT NULL)"
-            )
-            db.execute(
-                "INSERT OR REPLACE INTO vt_reports (ip, checked_at, report) VALUES (?, ?, ?)",
-                (ip, checked_at, json.dumps(report)),
-            )
 
     def _request(self, ip: str) -> dict:
         if not self.settings.virustotal_api_key:
@@ -114,10 +90,7 @@ class VirusTotalClient:
             return {"status": "error"}
 
         checked_at = int(time.time())
-        try:
-            self._save_cache(ip, report, checked_at)
-        except (OSError, sqlite3.Error) as error:
-            logger.warning("Не удалось сохранить кеш VirusTotal: %s", error)
+        self.cache.save_many({ip: report}, checked_at)
         return dict(report, checked_at=checked_at, status="ok")
 
     def check_ip(self, ip: str) -> dict:
@@ -131,14 +104,7 @@ class VirusTotalClient:
 
         # Кеш доступен и без ключа, и после исчерпания квоты.
         ip = str(address)
-        try:
-            cached = self._read_cache(ip)
-        except (sqlite3.Error, OSError, ValueError, TypeError) as error:
-            logger.warning("Не удалось прочитать кеш VirusTotal: %s", error)
-        else:
-            if cached:
-                return cached
-        return self._request(ip)
+        return self.cache.get_many([ip]).get(ip) or self._request(ip)
 
 
 def main(settings: Settings) -> None:
