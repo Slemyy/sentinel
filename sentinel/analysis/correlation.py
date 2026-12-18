@@ -1,57 +1,38 @@
+from __future__ import annotations
+
 import argparse
 import logging
-from collections import Counter
-from ipaddress import ip_address
 from pathlib import Path
 
 import pandas as pd
 
+from sentinel.analysis.cve_correlation import correlate_cves
+from sentinel.analysis.ip_correlation import correlate_ips
 from sentinel.cli import run
 from sentinel.config import Settings
 from sentinel.sources.suricata import load_events
-from sentinel.sources.virustotal import VirusTotalClient, is_public
+from sentinel.sources.virustotal import VirusTotalClient
+from sentinel.sources.vulners import VulnersClient
 
 logger = logging.getLogger("sentinel.analysis.correlation")
 
 
-def correlate_events(events: pd.DataFrame, client: VirusTotalClient) -> pd.DataFrame:
-    """Сопоставляет срабатывания Suricata с отчётами VirusTotal по обоим IP."""
-    result = events.copy()
-    alerts = events["event_type"] == "alert"
-    counts = Counter()
-    for src, dest in events.loc[alerts, ["src_ip", "dest_ip"]].itertuples(index=False):
-        # Один адрес может встречаться с обеих сторон одного события.
-        counts.update(dict.fromkeys((src, dest), 1))
-
-    reports = {}
-    for ip, count in counts.most_common():
-        if not is_public(ip_address(ip)):
-            continue
-        report = client.check_ip(ip)
-        reports[ip] = report
-        logger.info(
-            "%s | срабатываний: %d | VirusTotal: %s | malicious: %s | suspicious: %s",
-            ip,
-            count,
-            report["status"],
-            report.get("malicious", "—"),
-            report.get("suspicious", "—"),
-        )
-
-    # DNS-запросы сохраняем для анализа частоты, даже если IP встречался в alert.
-    for side in ("src", "dest"):
-        result[f"{side}_vt"] = [
-            reports.get(ip) if alert else None
-            for ip, alert in zip(events[f"{side}_ip"], alerts)
-        ]
-    logger.info(
-        "Срабатываний: %d | уникальных публичных IP: %d", alerts.sum(), len(reports)
-    )
+def correlate_events(
+    events: pd.DataFrame,
+    client: VirusTotalClient,
+    vulners: VulnersClient | None = None,
+) -> pd.DataFrame:
+    """Сохраняет одну строку на событие при сопоставлении по IP и CVE."""
+    result = correlate_ips(events, client)
+    if vulners is not None:
+        result = correlate_cves(result, vulners)
     return result
 
 
 def main(settings: Settings) -> None:
-    parser = argparse.ArgumentParser(description="Сопоставление Suricata и VirusTotal")
+    parser = argparse.ArgumentParser(
+        description="Сопоставление Suricata с VirusTotal и Vulners"
+    )
     parser.add_argument(
         "--log", type=Path, default=settings.suricata_log_path, help="Путь к EVE JSON"
     )
@@ -60,7 +41,7 @@ def main(settings: Settings) -> None:
     if events.empty:
         logger.warning("Нет событий для анализа")
         return
-    correlate_events(events, VirusTotalClient(settings))
+    correlate_events(events, VirusTotalClient(settings), VulnersClient(settings))
 
 
 if __name__ == "__main__":
