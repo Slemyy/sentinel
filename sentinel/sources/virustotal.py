@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import time
 from ipaddress import ip_address
 
@@ -13,7 +14,7 @@ from sentinel.config import Settings
 from sentinel.storage import ReportCache
 
 logger = logging.getLogger("sentinel.sources.virustotal")
-API_URL = "https://www.virustotal.com/api/v3/ip_addresses"
+API_URL = "https://www.virustotal.com/api/v3"
 VERDICTS = ("malicious", "suspicious", "harmless", "undetected")
 
 
@@ -25,6 +26,43 @@ def is_public(address) -> bool:
         and not address.is_reserved
         and "%" not in str(address)
     )
+
+
+def normalize_domain(name: str) -> str | None:
+    """Приводит DNS-имя к ASCII и отсекает внутренние и учебные зоны."""
+    if not isinstance(name, str):
+        return None
+    try:
+        domain = name.strip().encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return None
+    if domain.endswith("."):
+        domain = domain[:-1]
+    labels = domain.split(".")
+    if len(domain) > 253 or len(labels) < 2 or labels[-1].isdigit():
+        return None
+    if any(
+        not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in labels
+    ):
+        return None
+    if labels[-1] in {
+        "localhost",
+        "local",
+        "lan",
+        "internal",
+        "corp",
+        "home",
+        "test",
+        "example",
+        "invalid",
+        "arpa",
+        "onion",
+    }:
+        return None
+    if ".".join(labels[-2:]) in {"example.com", "example.net", "example.org"}:
+        return None
+    return domain
 
 
 def parse_report(payload: dict) -> dict:
@@ -45,11 +83,21 @@ class VirusTotalClient:
         self.cache = ReportCache(
             settings.cache_dir, "virustotal", settings.virustotal_cache_ttl_hours
         )
+        self.domain_cache = ReportCache(
+            settings.cache_dir, "domains", settings.virustotal_cache_ttl_hours
+        )
+        self.file_cache = ReportCache(
+            settings.cache_dir, "files", settings.virustotal_cache_ttl_hours
+        )
         self.remaining = settings.virustotal_max_requests
         self.next_request = 0.0
         self.stop_reason = None
 
-    def _request(self, ip: str) -> dict:
+    def _lookup(self, endpoint: str, key: str, cache: ReportCache) -> dict:
+        # Все типы запросов используют общий интервал и бюджет клиента.
+        cached = cache.get_many([key]).get(key)
+        if cached:
+            return cached
         if not self.settings.virustotal_api_key:
             return {"status": "no_key"}
         if self.stop_reason:
@@ -65,18 +113,18 @@ class VirusTotalClient:
         self.remaining -= 1
         try:
             response = requests.get(
-                f"{API_URL}/{ip}",
+                f"{API_URL}/{endpoint}/{key}",
                 headers={"x-apikey": self.settings.virustotal_api_key},
                 timeout=self.settings.request_timeout,
                 allow_redirects=False,
             )
         except requests.RequestException as error:
-            logger.warning("VirusTotal, %s: %s", ip, type(error).__name__)
+            logger.warning("VirusTotal, %s: %s", endpoint, type(error).__name__)
             return {"status": "error"}
 
         code = response.status_code
         if code != 200:
-            logger.warning("VirusTotal, %s: HTTP %d", ip, code)
+            logger.warning("VirusTotal, %s: HTTP %d", endpoint, code)
             if code in (401, 403, 429):
                 self.stop_reason = "rate_limited" if code == 429 else "access_denied"
             return {
@@ -86,11 +134,11 @@ class VirusTotalClient:
         try:
             report = parse_report(response.json())
         except (ValueError, KeyError, TypeError):
-            logger.warning("Некорректный ответ VirusTotal для %s", ip)
+            logger.warning("Некорректный ответ VirusTotal для %s", endpoint)
             return {"status": "error"}
 
         checked_at = int(time.time())
-        self.cache.save_many({ip: report}, checked_at)
+        cache.save_many({key: report}, checked_at)
         return dict(report, checked_at=checked_at, status="ok")
 
     def check_ip(self, ip: str) -> dict:
@@ -102,22 +150,41 @@ class VirusTotalClient:
         if not is_public(address):
             return {"status": "skipped"}
 
-        # Кеш доступен и без ключа, и после исчерпания квоты.
-        ip = str(address)
-        return self.cache.get_many([ip]).get(ip) or self._request(ip)
+        return self._lookup("ip_addresses", str(address), self.cache)
+
+    def check_domain(self, name: str) -> dict:
+        domain = normalize_domain(name)
+        if not domain:
+            return {"status": "skipped"}
+        return self._lookup("domains", domain, self.domain_cache)
+
+    def check_hash(self, digest: str) -> dict:
+        """Запрашивает существующий отчёт, не загружая файл."""
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            return {"status": "invalid"}
+        return self._lookup("files", digest.lower(), self.file_cache)
 
 
 def main(settings: Settings) -> None:
-    parser = argparse.ArgumentParser(description="Проверка IP через VirusTotal")
-    parser.add_argument("ips", nargs="+", help="Публичные IP-адреса")
+    parser = argparse.ArgumentParser(description="Проверка репутации через VirusTotal")
+    parser.add_argument("ips", nargs="*", help="Публичные IP-адреса")
+    parser.add_argument("--domain", action="append", default=[], help="Домен")
+    parser.add_argument("--sha256", action="append", default=[], help="SHA-256 файла")
     args = parser.parse_args()
+    if not (args.ips or args.domain or args.sha256):
+        parser.error("Укажите IP, --domain или --sha256")
     client = VirusTotalClient(settings)
-    for ip in dict.fromkeys(args.ips):
-        result = client.check_ip(ip)
-        if result["status"] == "invalid":
-            logger.warning("Некорректный IP-адрес")
-            continue
-        logger.info("%s: %s", ip, json.dumps(result, ensure_ascii=False))
+    for values, check in (
+        (args.ips, client.check_ip),
+        (args.domain, client.check_domain),
+        (args.sha256, client.check_hash),
+    ):
+        for value in dict.fromkeys(values):
+            result = check(value)
+            if result["status"] in ("invalid", "skipped"):
+                logger.warning("Значение пропущено: %s", result["status"])
+                continue
+            logger.info("%s: %s", value, json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":

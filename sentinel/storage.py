@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 # Сохраняем исходную схему VirusTotal, чтобы старый кеш оставался доступным.
 TABLES = {
     "virustotal": ("vt_reports", "ip"),
+    "domains": ("vt_domains", "domain"),
+    "files": ("vt_files", "sha256"),
     "vulners": ("vulners_reports", "cve"),
 }
 
