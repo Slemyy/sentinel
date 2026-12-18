@@ -18,6 +18,16 @@ API_URL = "https://www.virustotal.com/api/v3/ip_addresses"
 VERDICTS = ("malicious", "suspicious", "harmless", "undetected")
 
 
+def is_public(address) -> bool:
+    """Разрешает проверку только глобальных адресов без локальной зоны."""
+    return (
+        address.is_global
+        and not address.is_multicast
+        and not address.is_reserved
+        and "%" not in str(address)
+    )
+
+
 def parse_report(payload: dict) -> dict:
     """Извлекает статистику последнего анализа и сведения о сети."""
     attributes = payload["data"]["attributes"]
@@ -116,12 +126,7 @@ class VirusTotalClient:
             address = ip_address(ip)
         except ValueError:
             return {"status": "invalid"}
-        if (
-            not address.is_global
-            or address.is_multicast
-            or address.is_reserved
-            or "%" in ip
-        ):
+        if not is_public(address):
             return {"status": "skipped"}
 
         # Кеш доступен и без ключа, и после исчерпания квоты.
