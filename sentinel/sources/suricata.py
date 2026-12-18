@@ -21,6 +21,9 @@ COLUMNS = [
     "domains",
     "signature",
     "cves",
+    "filename",
+    "file_size",
+    "sha256",
 ]
 
 
@@ -34,6 +37,9 @@ class EventRow(TypedDict):
     domains: list[str]
     signature: str | None
     cves: list[str]
+    filename: str | None
+    file_size: int | None
+    sha256: str | None
 
 
 def extract_cves(alert: dict) -> list[str]:
@@ -56,11 +62,11 @@ def extract_cves(alert: dict) -> list[str]:
 
 
 def parse_event(event: dict) -> EventRow | None:
-    """Отбирает DNS-запросы и срабатывания правил Suricata."""
+    """Отбирает DNS-запросы, срабатывания правил и сведения о файлах."""
     if not isinstance(event, dict):
         raise TypeError("ожидался объект JSON")
     kind = event["event_type"]
-    if kind not in ("dns", "alert"):
+    if kind not in ("dns", "alert", "fileinfo"):
         return None
 
     details = event[kind]
@@ -70,6 +76,7 @@ def parse_event(event: dict) -> EventRow | None:
     domains: list[str] = []
     cves: list[str] = []
     signature = None
+    filename = file_size = sha256 = None
     if kind == "dns":
         # В EVE v2 имя хранится в самом dns, в v3 — в списке queries.
         if details["type"] not in ("query", "request"):
@@ -78,12 +85,24 @@ def parse_event(event: dict) -> EventRow | None:
         if not isinstance(queries, list) or not queries:
             raise ValueError("пустой или некорректный список DNS-запросов")
         domains = [query["rrname"] for query in queries]
-    else:
+    elif kind == "alert":
         signature = details["signature"]
         cves = extract_cves(details)
+    else:
+        filename = details.get("filename")
+        file_size = details.get("size")
+        digest = details.get("sha256")
+        # Хеш неполной передачи нельзя считать хешем исходного файла.
+        if (
+            details.get("state") == "CLOSED"
+            and not details.get("gaps")
+            and isinstance(digest, str)
+            and re.fullmatch(r"[a-fA-F0-9]{64}", digest)
+        ):
+            sha256 = digest.lower()
 
     timestamp = pd.Timestamp(event["timestamp"])
-    if pd.isna(timestamp) or timestamp.tzinfo is None:
+    if not isinstance(timestamp, pd.Timestamp) or timestamp.tzinfo is None:
         raise ValueError("ожидалось время с часовым поясом")
 
     return {
@@ -94,6 +113,9 @@ def parse_event(event: dict) -> EventRow | None:
         "domains": domains,
         "signature": signature,
         "cves": cves,
+        "filename": filename,
+        "file_size": file_size,
+        "sha256": sha256,
     }
 
 
@@ -128,7 +150,9 @@ def main(settings: Settings) -> None:
     events = load_events(settings.suricata_log_path)
     logger.info("DNS-запросы: %d", (events["event_type"] == "dns").sum())
     logger.info("Срабатывания правил: %d", (events["event_type"] == "alert").sum())
-    logger.info("Уникальные CVE: %d", events["cves"].explode().nunique())
+    logger.info("Файловых событий: %d", (events["event_type"] == "fileinfo").sum())
+    logger.info("Уникальные SHA-256: %d", events["sha256"].nunique())
+    logger.info("Уникальные CVE: %d", events.explode("cves")["cves"].nunique())
 
 
 if __name__ == "__main__":
