@@ -24,10 +24,12 @@ class Settings:
     log_max_bytes: int
     log_backup_count: int
 
-    # Ограничения публичного API VirusTotal
+    # Лимиты запросов и сроки действия кеша
     virustotal_request_interval: int
     virustotal_cache_ttl_hours: int
     virustotal_max_requests: int
+    vulners_cache_ttl_hours: int
+    vulners_max_requests: int
 
     # Пороги анализа и тайм-аут запросов
     cvss_threshold: float
@@ -103,6 +105,8 @@ def parse_settings(values: dict) -> Settings:
         virustotal_request_interval=interval,
         virustotal_cache_ttl_hours=positive_int("VIRUSTOTAL_CACHE_TTL_HOURS"),
         virustotal_max_requests=positive_int("VIRUSTOTAL_MAX_REQUESTS"),
+        vulners_cache_ttl_hours=positive_int("VULNERS_CACHE_TTL_HOURS"),
+        vulners_max_requests=positive_int("VULNERS_MAX_REQUESTS"),
         cvss_threshold=cvss,
         dns_threshold=positive_int("DNS_THRESHOLD"),
         dns_window_seconds=positive_int("DNS_WINDOW_SECONDS"),
