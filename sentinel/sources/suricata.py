@@ -9,9 +9,10 @@ from typing import TypedDict
 
 import pandas as pd
 
-from sentinel.config import load_settings
+from sentinel.cli import run
+from sentinel.config import Settings
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("sentinel.sources.suricata")
 COLUMNS = [
     "timestamp",
     "event_type",
@@ -108,7 +109,12 @@ def load_events(path: Path) -> pd.DataFrame:
                 try:
                     row = parse_event(json.loads(line))
                 except (KeyError, TypeError, ValueError, OverflowError) as error:
-                    logger.warning("%s, строка %d пропущена: %s", path, number, error)
+                    logger.warning(
+                        "%s, строка %d пропущена: %s",
+                        path,
+                        number,
+                        type(error).__name__,
+                    )
                     continue
                 if row is not None:
                     rows.append(row)
@@ -118,8 +124,12 @@ def load_events(path: Path) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
+def main(settings: Settings) -> None:
+    events = load_events(settings.suricata_log_path)
+    logger.info("DNS-запросы: %d", (events["event_type"] == "dns").sum())
+    logger.info("Срабатывания правил: %d", (events["event_type"] == "alert").sum())
+    logger.info("Уникальные CVE: %d", events["cves"].explode().nunique())
+
+
 if __name__ == "__main__":
-    events = load_events(load_settings().suricata_log_path)
-    print(f"DNS-запросы: {(events['event_type'] == 'dns').sum()}")
-    print(f"Срабатывания правил: {(events['event_type'] == 'alert').sum()}")
-    print(f"Уникальные CVE: {events['cves'].explode().nunique()}")
+    raise SystemExit(run(main))

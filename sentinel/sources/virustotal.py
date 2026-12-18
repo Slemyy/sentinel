@@ -10,9 +10,10 @@ from ipaddress import ip_address
 
 import requests
 
-from sentinel.config import Settings, load_settings
+from sentinel.cli import run
+from sentinel.config import Settings
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("sentinel.sources.virustotal")
 API_URL = "https://www.virustotal.com/api/v3/ip_addresses"
 VERDICTS = ("malicious", "suspicious", "harmless", "undetected")
 
@@ -135,9 +136,18 @@ class VirusTotalClient:
         return self._request(ip)
 
 
-if __name__ == "__main__":
+def main(settings: Settings) -> None:
     parser = argparse.ArgumentParser(description="Проверка IP через VirusTotal")
     parser.add_argument("ips", nargs="+", help="Публичные IP-адреса")
-    client = VirusTotalClient(load_settings())
-    for ip in dict.fromkeys(parser.parse_args().ips):
-        print(ip, json.dumps(client.check_ip(ip), ensure_ascii=False))
+    args = parser.parse_args()
+    client = VirusTotalClient(settings)
+    for ip in dict.fromkeys(args.ips):
+        result = client.check_ip(ip)
+        if result["status"] == "invalid":
+            logger.warning("Некорректный IP-адрес")
+            continue
+        logger.info("%s: %s", ip, json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    raise SystemExit(run(main))

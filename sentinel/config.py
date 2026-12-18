@@ -20,6 +20,9 @@ class Settings:
     report_dir: Path
     log_dir: Path
     cache_dir: Path
+    log_level: str
+    log_max_bytes: int
+    log_backup_count: int
 
     # Ограничения публичного API VirusTotal
     virustotal_request_interval: int
@@ -37,12 +40,19 @@ class Settings:
         return bool(self.telegram_bot_token and self.telegram_chat_id)
 
 
-def load_settings(env_file: Path = ROOT / ".env") -> Settings:
-    """Загружает настройки и проверяет пути и числовые параметры."""
+def read_values(env_file: Path = ROOT / ".env") -> dict:
     # Переменные окружения имеют приоритет над .env, затем идёт шаблон.
     defaults = dotenv_values(ROOT / ".env.example", interpolate=False)
     local = dotenv_values(env_file, interpolate=False)
-    values = {**defaults, **local, **os.environ}
+    return {**defaults, **local, **os.environ}
+
+
+def load_settings(env_file: Path = ROOT / ".env") -> Settings:
+    """Загружает настройки и проверяет пути и числовые параметры."""
+    return parse_settings(read_values(env_file))
+
+
+def parse_settings(values: dict) -> Settings:
 
     def value(name: str) -> str:
         return (values.get(name) or "").strip()
@@ -74,6 +84,10 @@ def load_settings(env_file: Path = ROOT / ".env") -> Settings:
     if interval < 15:
         raise ValueError("VIRUSTOTAL_REQUEST_INTERVAL должен быть не меньше 15 секунд")
 
+    level = value("LOG_LEVEL").upper()
+    if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+        raise ValueError("Недопустимый уровень LOG_LEVEL")
+
     return Settings(
         virustotal_api_key=value("VIRUSTOTAL_API_KEY"),
         vulners_api_key=value("VULNERS_API_KEY"),
@@ -82,6 +96,9 @@ def load_settings(env_file: Path = ROOT / ".env") -> Settings:
         suricata_log_path=path("SURICATA_LOG_PATH"),
         report_dir=path("REPORT_DIR"),
         log_dir=path("LOG_DIR"),
+        log_level=level,
+        log_max_bytes=positive_int("LOG_MAX_BYTES"),
+        log_backup_count=positive_int("LOG_BACKUP_COUNT"),
         cache_dir=path("CACHE_DIR"),
         virustotal_request_interval=interval,
         virustotal_cache_ttl_hours=positive_int("VIRUSTOTAL_CACHE_TTL_HOURS"),
