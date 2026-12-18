@@ -9,6 +9,7 @@ __pycache__/
 !.env.example
 config.json
 *.log
+*.log.[0-9]*
 cache/
 *.sqlite3*
 
