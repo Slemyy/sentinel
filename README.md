@@ -13,11 +13,13 @@ sentinel/
 ├── logger.py          # Настройка консоли и журнала
 ├── storage.py         # Общий кеш SQLite
 ├── analysis/
-│   ├── correlation.py     # Общий запуск корреляции
-│   ├── ip_correlation.py  # Сопоставление IP с ответами VirusTotal
-│   ├── domain_correlation.py # Домены из DNS
-│   ├── file_correlation.py   # SHA-256 из fileinfo
-│   └── cve_correlation.py # Сопоставление CVE с ответами Vulners
+│   └── correlation/
+│       ├── __init__.py  # Объединение результатов
+│       ├── __main__.py  # Запуск из командной строки
+│       ├── ip.py        # IP из срабатываний Suricata
+│       ├── domain.py    # Домены из DNS
+│       ├── file.py      # SHA-256 из fileinfo
+│       └── cve.py       # Сведения об уязвимостях
 └── sources/
     ├── suricata.py    # Чтение событий EVE JSON
     ├── virustotal.py  # Проверка IP, доменов и SHA-256
