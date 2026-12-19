@@ -35,6 +35,13 @@ class Settings:
     cvss_threshold: float
     dns_threshold: int
     dns_window_seconds: int
+    dns_subdomain_threshold: int
+    vt_malicious_threshold: int
+    vt_suspicious_threshold: int
+    alert_repeat_threshold: int
+    alert_window_seconds: int
+    alert_severity_threshold: int
+    epss_threshold: float
     request_timeout: int
 
     @property
@@ -75,12 +82,14 @@ def parse_settings(values: dict) -> Settings:
             raise ValueError(f"{name} должен быть больше нуля")
         return number
 
-    try:
-        cvss = float(value("CVSS_THRESHOLD"))
-    except ValueError:
-        raise ValueError("CVSS_THRESHOLD должен быть числом") from None
-    if not 0 <= cvss <= 10:
-        raise ValueError("CVSS_THRESHOLD должен быть в диапазоне от 0 до 10")
+    def bounded_float(name: str, maximum: int) -> float:
+        try:
+            number = float(value(name))
+        except ValueError:
+            raise ValueError(f"{name} должен быть числом") from None
+        if not 0 <= number <= maximum:
+            raise ValueError(f"{name} должен быть в диапазоне от 0 до {maximum}")
+        return number
 
     interval = positive_int("VIRUSTOTAL_REQUEST_INTERVAL")
     if interval < 15:
@@ -107,8 +116,15 @@ def parse_settings(values: dict) -> Settings:
         virustotal_max_requests=positive_int("VIRUSTOTAL_MAX_REQUESTS"),
         vulners_cache_ttl_hours=positive_int("VULNERS_CACHE_TTL_HOURS"),
         vulners_max_requests=positive_int("VULNERS_MAX_REQUESTS"),
-        cvss_threshold=cvss,
+        cvss_threshold=bounded_float("CVSS_THRESHOLD", 10),
+        epss_threshold=bounded_float("EPSS_THRESHOLD", 1),
         dns_threshold=positive_int("DNS_THRESHOLD"),
         dns_window_seconds=positive_int("DNS_WINDOW_SECONDS"),
+        dns_subdomain_threshold=positive_int("DNS_SUBDOMAIN_THRESHOLD"),
+        vt_malicious_threshold=positive_int("VT_MALICIOUS_THRESHOLD"),
+        vt_suspicious_threshold=positive_int("VT_SUSPICIOUS_THRESHOLD"),
+        alert_repeat_threshold=positive_int("ALERT_REPEAT_THRESHOLD"),
+        alert_window_seconds=positive_int("ALERT_WINDOW_SECONDS"),
+        alert_severity_threshold=positive_int("ALERT_SEVERITY_THRESHOLD"),
         request_timeout=positive_int("REQUEST_TIMEOUT"),
     )
