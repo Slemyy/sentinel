@@ -19,9 +19,11 @@ class SafeFormatter(logging.Formatter):
             message = message.replace(secret, "***")
         return message
 
-    def formatException(self, exc_info):
+    def formatException(self, ei):
         # Текст исключения и строки исходного кода могут содержать ключи и URL.
-        kind, _, trace = exc_info
+        kind, _, trace = ei
+        if kind is None:
+            return "Нет данных об исключении"
         frames = [
             f"{Path(frame.filename).name}:{frame.lineno} ({frame.name})"
             for frame in traceback.extract_tb(trace)
