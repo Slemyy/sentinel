@@ -20,6 +20,8 @@ COLUMNS = [
     "dest_ip",
     "domains",
     "signature",
+    "signature_id",
+    "severity",
     "cves",
     "filename",
     "file_size",
@@ -36,6 +38,8 @@ class EventRow(TypedDict):
     dest_ip: str
     domains: list[str]
     signature: str | None
+    signature_id: int | None
+    severity: int | None
     cves: list[str]
     filename: str | None
     file_size: int | None
@@ -76,6 +80,7 @@ def parse_event(event: dict) -> EventRow | None:
     domains: list[str] = []
     cves: list[str] = []
     signature = None
+    signature_id = severity = None
     filename = file_size = sha256 = None
     if kind == "dns":
         # В EVE v2 имя хранится в самом dns, в v3 — в списке queries.
@@ -87,6 +92,12 @@ def parse_event(event: dict) -> EventRow | None:
         domains = [query["rrname"] for query in queries]
     elif kind == "alert":
         signature = details["signature"]
+        sid = details.get("signature_id")
+        priority = details.get("severity")
+        if type(sid) is int and sid > 0:
+            signature_id = sid
+        if type(priority) is int and priority > 0:
+            severity = priority
         cves = extract_cves(details)
     else:
         filename = details.get("filename")
@@ -112,6 +123,8 @@ def parse_event(event: dict) -> EventRow | None:
         "dest_ip": str(ip_address(event["dest_ip"])),
         "domains": domains,
         "signature": signature,
+        "signature_id": signature_id,
+        "severity": severity,
         "cves": cves,
         "filename": filename,
         "file_size": file_size,
