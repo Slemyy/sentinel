@@ -8,6 +8,7 @@ from pathlib import Path
 from sentinel.analysis.correlation import correlate_events
 from sentinel.analysis.detection import detect_threats
 from sentinel.analysis.detection.model import Threat
+from sentinel.analysis.detection.stats import source_stats
 from sentinel.config import Settings
 from sentinel.sources.suricata import load_events
 from sentinel.sources.virustotal import VirusTotalClient
@@ -35,19 +36,34 @@ def detection_parser(settings: Settings) -> argparse.ArgumentParser:
     return parser
 
 
-def collect_threats(args: argparse.Namespace, settings: Settings) -> list[Threat]:
-    events = load_events(args.log)
+def collect_threats(
+    args: argparse.Namespace, settings: Settings, sources: dict | None = None
+) -> list[Threat]:
+    stats = sources.setdefault("suricata", {}) if sources is not None else None
+    events = load_events(args.log, stats)
     if events.empty:
+        if sources is not None:
+            sources.update(source_stats(events, 0, 0))
         logger.warning("Нет событий для анализа")
         return []
 
     if args.offline:
         settings = replace(settings, virustotal_api_key="", vulners_api_key="")
+    vt = VirusTotalClient(settings)
+    vulners = VulnersClient(settings)
     enriched = correlate_events(
         events,
-        VirusTotalClient(settings),
-        VulnersClient(settings),
+        vt,
+        vulners,
         domains=args.domains,
         hashes=args.hashes,
     )
+    if sources is not None:
+        sources.update(
+            source_stats(
+                enriched,
+                settings.virustotal_max_requests - vt.remaining,
+                settings.vulners_max_requests - vulners.remaining,
+            )
+        )
     return detect_threats(enriched, settings)

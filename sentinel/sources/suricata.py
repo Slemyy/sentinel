@@ -92,6 +92,8 @@ def parse_event(event: dict) -> EventRow | None:
         domains = [query["rrname"] for query in queries]
     elif kind == "alert":
         signature = details["signature"]
+        if not isinstance(signature, str):
+            raise TypeError("ожидалось название сигнатуры")
         sid = details.get("signature_id")
         priority = details.get("severity")
         if type(sid) is int and sid > 0:
@@ -112,7 +114,10 @@ def parse_event(event: dict) -> EventRow | None:
         ):
             sha256 = digest.lower()
 
-    timestamp = pd.Timestamp(event["timestamp"])
+    if not isinstance(event["timestamp"], str):
+        raise TypeError("ожидалась строка времени EVE")
+    # Встроенные типы Pylance не учитывают конструктор Timestamp из строки.
+    timestamp = pd.Timestamp(event["timestamp"])  # pyright: ignore[reportCallIssue]
     if not isinstance(timestamp, pd.Timestamp) or timestamp.tzinfo is None:
         raise ValueError("ожидалось время с часовым поясом")
 
@@ -132,18 +137,22 @@ def parse_event(event: dict) -> EventRow | None:
     }
 
 
-def load_events(path: Path) -> pd.DataFrame:
+def load_events(path: Path, stats: dict | None = None) -> pd.DataFrame:
     """Читает EVE JSON построчно, сохраняя события до и после повреждённых строк."""
     rows = []
+    total = invalid = 0
+    read_error = False
     try:
         # Декодируем строки отдельно, чтобы пережить ошибку кодировки.
         with path.open("rb") as stream:
             for number, line in enumerate(stream, start=1):
                 if not line.strip():
                     continue
+                total += 1
                 try:
                     row = parse_event(json.loads(line))
                 except (KeyError, TypeError, ValueError, OverflowError) as error:
+                    invalid += 1
                     logger.warning(
                         "%s, строка %d пропущена: %s",
                         path,
@@ -154,9 +163,26 @@ def load_events(path: Path) -> pd.DataFrame:
                 if row is not None:
                     rows.append(row)
     except OSError as error:
+        read_error = True
         logger.error("Не удалось прочитать %s: %s", path, error)
 
-    return pd.DataFrame(rows, columns=COLUMNS)
+    events = pd.DataFrame(rows, columns=COLUMNS)
+    if stats is not None:
+        counts = events["event_type"].value_counts().to_dict()
+        status = "ok"
+        if invalid or read_error:
+            status = "partial" if rows else "error"
+        stats.update(
+            status=status,
+            total_events=total,
+            processed_events=len(rows),
+            ignored_events=total - invalid - len(rows),
+            invalid_events=invalid,
+            dns=int(counts.get("dns", 0)),
+            alerts=int(counts.get("alert", 0)),
+            fileinfo=int(counts.get("fileinfo", 0)),
+        )
+    return events
 
 
 def main(settings: Settings) -> None:
