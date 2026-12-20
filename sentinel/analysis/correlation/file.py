@@ -7,13 +7,22 @@ from sentinel.sources.virustotal import VirusTotalClient
 logger = logging.getLogger(__name__)
 
 
-def correlate_files(events: pd.DataFrame, client: VirusTotalClient) -> pd.DataFrame:
+def file_hashes(events: pd.DataFrame):
+    digests = events["sha256"].where(events["event_type"] == "fileinfo")
+    return [
+        (digest, count)
+        for digest, count in digests.value_counts().items()
+        if isinstance(digest, str)
+    ]
+
+
+def correlate_files(
+    events: pd.DataFrame, client: VirusTotalClient, checks=None
+) -> pd.DataFrame:
     """Один отчёт на SHA-256, даже если у копий разные имена."""
     digests = events["sha256"].where(events["event_type"] == "fileinfo")
     reports = {}
-    for digest, count in digests.value_counts().items():
-        if not isinstance(digest, str):
-            continue
+    for digest, count in file_hashes(events) if checks is None else checks:
         report = client.check_hash(digest)
         reports[digest] = report
         logger.info(

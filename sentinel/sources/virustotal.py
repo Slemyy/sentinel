@@ -108,6 +108,7 @@ class VirusTotalClient:
         # Каждая попытка расходует локальный лимит, включая тайм-ауты.
         delay = self.next_request - time.monotonic()
         if delay > 0:
+            logger.info("VirusTotal | До следующего запроса %.1f с", delay)
             time.sleep(delay)
         self.next_request = time.monotonic() + self.settings.virustotal_request_interval
         self.remaining -= 1

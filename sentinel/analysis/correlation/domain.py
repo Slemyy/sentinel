@@ -8,8 +8,7 @@ from sentinel.sources.virustotal import VirusTotalClient, normalize_domain
 logger = logging.getLogger(__name__)
 
 
-def correlate_domains(events: pd.DataFrame, client: VirusTotalClient) -> pd.DataFrame:
-    """Связывает DNS-запросы с отчётами по каждому имени в запросе."""
+def domain_groups(events: pd.DataFrame):
     groups = []
     counts = Counter()
     for kind, names in zip(events["event_type"], events["domains"]):
@@ -22,8 +21,17 @@ def correlate_domains(events: pd.DataFrame, client: VirusTotalClient) -> pd.Data
         groups.append(list(domains))
         counts.update(domains.keys())
 
+    return groups, counts.most_common()
+
+
+def correlate_domains(
+    events: pd.DataFrame, client: VirusTotalClient, groups=None, checks=None
+) -> pd.DataFrame:
+    """Связывает DNS-запросы с отчётами по каждому имени в запросе."""
+    if groups is None or checks is None:
+        groups, checks = domain_groups(events)
     reports = {}
-    for domain, count in counts.most_common():
+    for domain, count in checks:
         report = client.check_domain(domain)
         reports[domain] = report
         logger.info(
@@ -36,5 +44,9 @@ def correlate_domains(events: pd.DataFrame, client: VirusTotalClient) -> pd.Data
         )
 
     result = events.copy()
-    result["domain_vt"] = [{name: reports[name] for name in group} for group in groups]
+    result["domain_vt"] = pd.Series(
+        [{name: reports[name] for name in group} for group in groups],
+        index=events.index,
+        dtype=object,
+    )
     return result
