@@ -4,6 +4,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+RISK_LEVELS = ("low", "medium", "high", "critical")
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -14,6 +15,12 @@ class Settings:
     vulners_api_key: str = field(repr=False)
     telegram_bot_token: str = field(repr=False)
     telegram_chat_id: str = field(repr=False)
+
+    telegram_timeout: int
+    telegram_emoji_set: str
+    telegram_message_limit: int
+    notify_min_level: str
+    block_min_level: str
 
     # Пути к журналам и отчётам
     suricata_log_path: Path
@@ -101,6 +108,12 @@ def parse_settings(values: dict) -> Settings:
             raise ValueError(f"{name} должен быть в диапазоне от 0 до {maximum}")
         return number
 
+    def response_level(name: str) -> str:
+        result = value(name).lower()
+        if result not in RISK_LEVELS:
+            raise ValueError(f"Недопустимый уровень {name}")
+        return result
+
     interval = positive_int("VIRUSTOTAL_REQUEST_INTERVAL")
     if interval < 15:
         raise ValueError("VIRUSTOTAL_REQUEST_INTERVAL должен быть не меньше 15 секунд")
@@ -120,11 +133,20 @@ def parse_settings(values: dict) -> Settings:
     if saturation < 2:
         raise ValueError("ALERT_REPEAT_SATURATION должен быть не меньше 2")
 
+    limit = positive_int("TELEGRAM_MESSAGE_LIMIT")
+    if not 1000 <= limit <= 4096:
+        raise ValueError("TELEGRAM_MESSAGE_LIMIT должен быть от 1000 до 4096")
+
     return Settings(
         virustotal_api_key=value("VIRUSTOTAL_API_KEY"),
         vulners_api_key=value("VULNERS_API_KEY"),
         telegram_bot_token=value("TELEGRAM_BOT_TOKEN"),
         telegram_chat_id=value("TELEGRAM_CHAT_ID"),
+        telegram_timeout=positive_int("TELEGRAM_TIMEOUT"),
+        telegram_emoji_set=value("TELEGRAM_EMOJI_SET"),
+        telegram_message_limit=limit,
+        notify_min_level=response_level("NOTIFY_MIN_LEVEL"),
+        block_min_level=response_level("BLOCK_MIN_LEVEL"),
         suricata_log_path=path("SURICATA_LOG_PATH"),
         report_dir=path("REPORT_DIR"),
         log_dir=path("LOG_DIR"),
