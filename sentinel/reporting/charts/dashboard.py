@@ -42,6 +42,6 @@ def draw(report: Report, path: Path) -> None:
             vulnerabilities.draw(
                 style.card(fig, 0.464, 0.064, 0.511, 0.32), report, True
             )
-            fig.savefig(path, format="png", dpi=style.DPI)
+            fig.savefig(str(path), format="png", dpi=style.DPI)
         finally:
             fig.clear()

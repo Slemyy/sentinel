@@ -16,7 +16,7 @@ from sentinel.response.command import execute, response_parser
 logger = logging.getLogger("sentinel.reporting")
 
 
-def save_report(report: Report, output: Path, fmt: str) -> Path:
+def save_report(report: Report, output: Path, fmt: str, *, charts: bool = True) -> Path:
     stamp = report.metadata["generated_at"][:19].replace("T", "_").replace(":", "-")
     output.mkdir(parents=True, exist_ok=True)
     # Готовая папка появляется только после успешной записи всех файлов.
@@ -27,6 +27,10 @@ def save_report(report: Report, output: Path, fmt: str) -> Path:
             write_json(report, staging / "report.json")
         if fmt in ("csv", "both"):
             write_csv(report, staging / "report.csv")
+        if charts:
+            from sentinel.reporting.charts import write_charts
+
+            write_charts(report, staging)
         for index in count():
             destination = output / (stamp if not index else f"{stamp}_{index}")
             if destination.exists():
@@ -54,6 +58,9 @@ def main(settings: Settings) -> None:
         default=settings.report_dir,
         help="Родительский каталог отчётов",
     )
+    parser.add_argument(
+        "--no-charts", action="store_true", help="Сохранить отчёт без графиков PNG"
+    )
     args = parser.parse_args()
     start = time.monotonic()
     sources = {}
@@ -70,7 +77,7 @@ def main(settings: Settings) -> None:
         preview=args.dry_run,
     )
     try:
-        path = save_report(report, args.output, args.format)
+        path = save_report(report, args.output, args.format, charts=not args.no_charts)
     except (OSError, ValueError, TypeError) as error:
         logger.error(
             "Не удалось сохранить отчёт в %s (%s)", args.output, type(error).__name__

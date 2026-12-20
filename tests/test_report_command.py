@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from PIL import Image
+
 from sentinel.config import ROOT, load_settings
 from sentinel.reporting.__main__ import main, save_report
 from sentinel.reporting.model import Report
@@ -41,6 +43,21 @@ class ReportCommandTests(unittest.TestCase):
         load.assert_called_once()
         self.request.assert_not_called()
         directory = next(self.output.iterdir())
+        expected = {
+            "risk_levels",
+            "top_ips",
+            "threat_types",
+            "cvss_scores",
+            "timeline",
+            "dashboard",
+        }
+        self.assertEqual({p.stem for p in directory.glob("*.png")}, expected)
+        for name in expected:
+            with Image.open(directory / (name + ".png")) as image:
+                self.assertEqual(
+                    image.size, (2400, 1500) if name == "dashboard" else (1800, 1100)
+                )
+                image.verify()
         report = json.loads((directory / "report.json").read_text(encoding="utf-8"))
         with (directory / "report.csv").open(
             encoding="utf-8-sig", newline=""
@@ -60,6 +77,7 @@ class ReportCommandTests(unittest.TestCase):
             output = self.root / fmt
             self.invoke(
                 "--offline",
+                "--no-charts",
                 "--output",
                 str(output),
                 "--format",
@@ -105,6 +123,20 @@ class ReportCommandTests(unittest.TestCase):
         ), self.assertRaises(OSError):
             save_report(report, self.output, "both")
         self.assertEqual(set(self.output.iterdir()), {a, b})
+
+    def test_single_format_with_charts(self):
+        self.invoke("--offline", "--format", "csv", "--log", str(self.root / "missing"))
+        folder = next(self.output.iterdir())
+        self.assertTrue((folder / "report.csv").is_file())
+        self.assertFalse((folder / "report.json").exists())
+        self.assertEqual(len(list(folder.glob("*.png"))), 6)
+
+    def test_chart_failure(self):
+        with patch(
+            "sentinel.reporting.charts.write_charts", side_effect=OSError
+        ), self.assertRaises(SystemExit):
+            self.invoke("--offline")
+        self.assertFalse(list(self.output.iterdir()))
 
     def test_bad_output(self):
         self.output.touch()

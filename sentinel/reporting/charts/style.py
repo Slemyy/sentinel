@@ -152,7 +152,7 @@ def save_chart(
         fig = frame(report, "Анализ угроз")
         try:
             draw(card(fig, 0.025, 0.07, 0.95, 0.8), report, False)
-            fig.savefig(path, format="png", dpi=DPI)
+            fig.savefig(str(path), format="png", dpi=DPI)
         finally:
             fig.clear()
 
