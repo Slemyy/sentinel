@@ -72,10 +72,37 @@ def notify(
         logger.error("Уведомления приостановлены | %s", error)
 
 
+def check_telegram(settings: Settings) -> bool:
+    """Проверяет доставку без чтения EVE и изменения истории угроз."""
+    if not settings.telegram_enabled:
+        logger.error("Для проверки заполните TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID")
+        return False
+    client = TelegramClient(settings)
+    try:
+        icons = client.icons()
+    except RuntimeError as error:
+        logger.error("%s", error)
+        return False
+    text = (
+        f"{icons.get('header', '🛡️')} <b>Sentinel · Проверка связи</b>\n"
+        "Бот на связи. Сюда будут приходить сводки об угрозах."
+    )
+    if client.send(text) is None:
+        logger.error("Telegram | доставка тестового сообщения не подтверждена")
+        return False
+    logger.info("Telegram | тестовое сообщение отправлено")
+    return True
+
+
 def main(settings: Settings) -> None:
     parser = detection_parser(settings)
     parser.description = "Реагирование на угрозы"
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--test-telegram",
+        action="store_true",
+        help="Отправить тестовое сообщение без анализа журнала",
+    )
     mode.add_argument(
         "--telegram", action="store_true", help="Отправить сводку в Telegram"
     )
@@ -88,6 +115,12 @@ def main(settings: Settings) -> None:
         help="Включить ранее отправленные события",
     )
     args = parser.parse_args()
+    if args.test_telegram:
+        if args.offline or args.force_notify or args.domains or args.hashes:
+            parser.error("--test-telegram запускается отдельно от анализа")
+        if not check_telegram(settings):
+            parser.exit(1)
+        return
     if args.telegram and args.offline:
         parser.error("--offline запрещает отправку в Telegram")
     if args.force_notify and not (args.telegram or args.dry_run):
