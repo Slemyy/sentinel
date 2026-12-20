@@ -76,6 +76,7 @@ def main(settings: Settings, *, prog: str = "python -m sentinel.reporting") -> N
         hashes=args.hashes,
         telegram=args.telegram and settings.telegram_enabled,
         preview=args.dry_run,
+        cvss_threshold=args.cvss_threshold,
     )
     try:
         path = save_report(report, args.output, args.format, charts=not args.no_charts)

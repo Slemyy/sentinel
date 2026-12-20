@@ -105,6 +105,7 @@ def build_report(
     hashes: bool,
     telegram: bool,
     preview: bool,
+    cvss_threshold: float | None = None,
 ) -> Report:
     ordered = sorted(
         items,
@@ -120,6 +121,7 @@ def build_report(
         "duration_seconds": round(duration, 3),
         "log_file": log.name,
         "offline": offline,
+        "cvss_threshold": cvss_threshold,
         "domains_enabled": domains,
         "hashes_enabled": hashes,
         "telegram_enabled": telegram,

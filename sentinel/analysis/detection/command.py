@@ -17,8 +17,26 @@ from sentinel.sources.vulners import VulnersClient
 logger = logging.getLogger("sentinel.analysis.detection")
 
 
+def cvss_threshold(value: str) -> float:
+    try:
+        score = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("Укажите числовой порог CVSS") from None
+    if not 0 <= score <= 10:
+        raise argparse.ArgumentTypeError("Порог CVSS должен быть от 0 до 10")
+    return score
+
+
 def detection_parser(settings: Settings) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Обнаружение потенциальных угроз")
+    parser = argparse.ArgumentParser(
+        description="Обнаружение потенциальных угроз", allow_abbrev=False
+    )
+    parser.add_argument(
+        "--cvss-threshold",
+        type=cvss_threshold,
+        default=settings.cvss_threshold,
+        help="Минимальный CVSS для правила уязвимостей (по умолчанию %(default)s)",
+    )
     parser.add_argument(
         "--log", type=Path, default=settings.suricata_log_path, help="Путь к EVE JSON"
     )
@@ -47,6 +65,8 @@ def collect_threats(
         logger.warning("Нет событий для анализа")
         return []
 
+    if hasattr(args, "cvss_threshold"):
+        settings = replace(settings, cvss_threshold=args.cvss_threshold)
     if args.offline:
         settings = replace(settings, virustotal_api_key="", vulners_api_key="")
     vt = VirusTotalClient(settings)
