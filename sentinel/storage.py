@@ -79,3 +79,23 @@ class ReportCache:
                 )
         except (OSError, sqlite3.Error) as error:
             logger.warning("Не удалось сохранить кеш %s: %s", self.table, error)
+
+
+def notification_database(directory: Path) -> sqlite3.Connection:
+    """Открывает общую базу и подготавливает историю отправки."""
+    directory.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(directory / "sentinel.sqlite3")
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS notifications (
+            chat_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
+            risk_level TEXT NOT NULL, risk_score REAL NOT NULL,
+            sent_at INTEGER NOT NULL, message_id INTEGER NOT NULL,
+            PRIMARY KEY (chat_id, fingerprint)
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS notification_locks (
+            chat_id TEXT PRIMARY KEY, expires INTEGER NOT NULL, owner TEXT NOT NULL
+        )""")
+    except sqlite3.Error:
+        db.close()
+        raise
+    return db
