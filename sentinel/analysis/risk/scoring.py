@@ -26,7 +26,9 @@ def score_threats(
         missing = []
         if threat.kind == "dns_anomaly":
             source = "dns"
-            parts = dns_factors(threat, next(counts), settings, weights[source])
+            episodes = next(counts)
+            metrics = {**metrics, "episodes": episodes}
+            parts = dns_factors(threat, episodes, settings, weights[source])
         elif threat.kind == "suricata_alert":
             source = "alert"
             parts = alert_factors(metrics, settings, weights[source])
@@ -61,6 +63,7 @@ def score_threats(
         scored.append(
             replace(
                 threat,
+                metrics=metrics,
                 risk_score=score,
                 risk_level=risk_level(score, settings),
                 risk_source=source,
