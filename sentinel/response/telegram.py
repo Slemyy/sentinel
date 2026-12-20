@@ -25,6 +25,7 @@ class TelegramClient:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.plain = False
+        self.error_code: int | None = None
 
     def _description(self, data: dict) -> str:
         # Используем только описание ошибки, без тела запроса и URL бота.
@@ -139,6 +140,7 @@ class TelegramClient:
         return result
 
     def send(self, text: str) -> int | None:
+        self.error_code = None
         payload = {
             "chat_id": self.settings.telegram_chat_id,
             "parse_mode": "HTML",
@@ -148,6 +150,7 @@ class TelegramClient:
             if self.plain:
                 text = re.sub(r'<tg-emoji emoji-id="[0-9]+">|</tg-emoji>', "", text)
             status, result = self._request("sendMessage", dict(payload, text=text))
+            self.error_code = status if status >= 400 else None
             if result.get("chat_not_found"):
                 return None
             if status == 400 and "<tg-emoji " in text:

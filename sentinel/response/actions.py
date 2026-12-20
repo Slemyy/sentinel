@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 
 from sentinel.analysis.detection.model import Threat
 from sentinel.config import RISK_LEVELS, Settings
@@ -24,10 +25,24 @@ ACTIONS = {
 
 
 @dataclass(frozen=True)
+class NotificationResult:
+    status: str
+    message_part: int | None = None
+    sent_at: datetime | None = None
+    error_code: int | None = None
+
+
+@dataclass
 class Response:
     threat: Threat
     notify: bool
     simulation: str | None
+    notification: NotificationResult = field(init=False)
+
+    def __post_init__(self):
+        self.notification = NotificationResult(
+            "disabled" if self.notify else "not_required"
+        )
 
 
 def respond(threat: Threat, settings: Settings) -> Response:
