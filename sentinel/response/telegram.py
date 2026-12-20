@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from urllib.parse import unquote
 
 import requests
 
@@ -25,6 +26,20 @@ class TelegramClient:
         self.settings = settings
         self.plain = False
 
+    def _description(self, data: dict) -> str:
+        # Используем только описание ошибки, без тела запроса и URL бота.
+        description = data.get("description")
+        if not isinstance(description, str) or not description.strip():
+            return "причина не указана"
+        text = unquote(description)
+        for secret in (
+            self.settings.telegram_bot_token,
+            self.settings.telegram_chat_id,
+        ):
+            if secret:
+                text = text.replace(secret, "***")
+        return " ".join(text.split())[:300]
+
     def _request(self, method: str, payload: dict) -> tuple[int, dict]:
         url = f"https://api.telegram.org/bot{self.settings.telegram_bot_token}/{method}"
         for attempt in range(2):
@@ -35,15 +50,23 @@ class TelegramClient:
                     timeout=self.settings.telegram_timeout,
                     allow_redirects=False,
                 )
-                data = response.json()
-            except (requests.RequestException, ValueError):
+            except requests.RequestException:
                 # Текст исключения requests может содержать URL с токеном.
                 logger.warning(
                     "Telegram | %s | нет подтверждения, проверьте соединение и чат",
                     method,
                 )
                 return 0, {}
+            try:
+                data = response.json()
+            except ValueError:
+                data = None
             if not isinstance(data, dict):
+                logger.warning(
+                    "Telegram | %s | HTTP %d | ответ не содержит объекта JSON",
+                    method,
+                    response.status_code,
+                )
                 return 0, {}
             if (
                 response.status_code == 200
@@ -62,17 +85,23 @@ class TelegramClient:
                 logger.warning("Telegram | повтор через %d с", wait)
                 time.sleep(wait)
                 continue
-            if response.status_code == 429:
+            logger.warning(
+                "Telegram | %s | HTTP %d | %s%s",
+                method,
+                response.status_code,
+                self._description(data),
+                f" | retry_after={wait}"
+                if response.status_code == 429 and isinstance(wait, int)
+                else "",
+            )
+            if (
+                method == "sendMessage"
+                and "chat not found" in str(data.get("description")).lower()
+            ):
                 logger.warning(
-                    "Telegram | лимит запросов, retry_after=%s",
-                    wait if isinstance(wait, int) else "не указан",
+                    "Проверьте TELEGRAM_CHAT_ID. Для личного чата нажмите «Запустить» в диалоге с ботом"
                 )
-            else:
-                logger.warning(
-                    "Telegram | %s | запрос отклонён, HTTP %d",
-                    method,
-                    response.status_code,
-                )
+                return response.status_code, {"chat_not_found": True}
             return response.status_code, {}
         return 0, {}
 
@@ -119,6 +148,8 @@ class TelegramClient:
             if self.plain:
                 text = re.sub(r'<tg-emoji emoji-id="[0-9]+">|</tg-emoji>', "", text)
             status, result = self._request("sendMessage", dict(payload, text=text))
+            if result.get("chat_not_found"):
+                return None
             if status == 400 and "<tg-emoji " in text:
                 self.plain = True
                 continue
