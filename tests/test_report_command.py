@@ -10,7 +10,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from sentinel.config import ROOT, load_settings
-from sentinel.reporting.__main__ import main, save_report
+from sentinel.reporting.command import main, save_report
 from sentinel.reporting.model import Report
 from sentinel.sources.suricata import load_events
 
@@ -119,7 +119,7 @@ class ReportCommandTests(unittest.TestCase):
         b = save_report(report, self.output, "both")
         self.assertEqual(b.name, a.name + "_1")
         with patch(
-            "sentinel.reporting.__main__.write_csv", side_effect=OSError
+            "sentinel.reporting.command.write_csv", side_effect=OSError
         ), self.assertRaises(OSError):
             save_report(report, self.output, "both")
         self.assertEqual(set(self.output.iterdir()), {a, b})
