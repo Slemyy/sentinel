@@ -1,0 +1,923 @@
+{
+  "metadata": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T20:56:33.100093Z",
+    "duration_seconds": 0.046,
+    "log_file": "eve.json",
+    "offline": true,
+    "domains_enabled": true,
+    "hashes_enabled": true,
+    "telegram_enabled": false,
+    "preview": false
+  },
+  "sources": {
+    "suricata": {
+      "status": "ok",
+      "total_events": 300,
+      "processed_events": 257,
+      "ignored_events": 43,
+      "invalid_events": 0,
+      "dns": 217,
+      "alerts": 35,
+      "fileinfo": 5
+    },
+    "virustotal": {
+      "status": "cached",
+      "api_requests": 0,
+      "cache_hits": 7,
+      "errors": 0,
+      "by_status": {
+        "cached": 7
+      },
+      "unique_ips": 3,
+      "unique_domains": 2,
+      "unique_hashes": 2
+    },
+    "vulners": {
+      "status": "cached",
+      "api_requests": 0,
+      "cache_hits": 9,
+      "errors": 0,
+      "by_status": {
+        "cached": 9
+      },
+      "unique_cves": 9
+    }
+  },
+  "summary": {
+    "total_threats": 17,
+    "by_risk_level": {
+      "low": 3,
+      "medium": 4,
+      "high": 4,
+      "critical": 6
+    },
+    "by_type": {
+      "dns_anomaly": 7,
+      "suricata_alert": 10,
+      "ip_reputation": 0,
+      "domain_reputation": 0,
+      "sha256_reputation": 0
+    },
+    "max_risk_score": 92.5,
+    "mean_risk_score": 59.43,
+    "median_risk_score": 51.0
+  },
+  "response": {
+    "logged": 17,
+    "simulated_actions": 6,
+    "telegram": {
+      "eligible": 10,
+      "not_required": 7,
+      "disabled": 10,
+      "preview": 0,
+      "sent": 0,
+      "duplicates": 0,
+      "failed": 0,
+      "unconfirmed": 0,
+      "skipped": 0,
+      "messages_sent": 0
+    }
+  },
+  "threats": [
+    {
+      "id": "THR-0001",
+      "fingerprint": "aa3acebb727d5517f20e73ccfb23212f9a10c97c742379d29bee07e7491f52c1",
+      "type": "suricata_alert",
+      "subject": "TEST Log4j alert",
+      "start": "2026-12-17T02:59:50Z",
+      "end": "2026-12-17T02:59:50Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.7",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000001,
+        "severity": 1,
+        "signature_peak": 2,
+        "vulnerabilities": {
+          "CVE-2021-44228": {
+            "status": "cached",
+            "cvss": 10.0,
+            "epss": 0.99999,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 2,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 92.5,
+        "level": "critical",
+        "source": "CVE-2021-44228",
+        "factors": {
+          "frequency": 2.5,
+          "cvss": 50.0,
+          "epss": 24.99975,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0002",
+      "fingerprint": "e3733ddc3965bf62700e1d4e085e76235fd668debbafb838c1d231a488b6161a",
+      "type": "suricata_alert",
+      "subject": "TEST Log4j alert",
+      "start": "2026-12-17T02:59:40Z",
+      "end": "2026-12-17T02:59:40Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.7",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000001,
+        "severity": 1,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2021-44228": {
+            "status": "cached",
+            "cvss": 10.0,
+            "epss": 0.99999,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 90.0,
+        "level": "critical",
+        "source": "CVE-2021-44228",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 50.0,
+          "epss": 24.99975,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0003",
+      "fingerprint": "e54e794dc1f661b0e362fafd1f26c46f33f589ea80035f60a2c5b8ace51efcae",
+      "type": "suricata_alert",
+      "subject": "TEST Apache HTTP Server alert",
+      "start": "2026-12-17T03:00:12Z",
+      "end": "2026-12-17T03:00:12Z",
+      "event_count": 1,
+      "src_ip": "203.0.113.11",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000002,
+        "severity": 1,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2021-41773": {
+            "status": "cached",
+            "cvss": 9.8,
+            "epss": 0.99992,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 89.0,
+        "level": "critical",
+        "source": "CVE-2021-41773",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 49.0,
+          "epss": 24.998,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0004",
+      "fingerprint": "ea9ed33669859101a480fd2451457d051ab4690e0d2be6443aa3960cb38acb59",
+      "type": "suricata_alert",
+      "subject": "TEST HTTP server alert",
+      "start": "2026-12-17T03:08:00Z",
+      "end": "2026-12-17T03:08:00Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.15",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000005,
+        "severity": 1,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2021-41773": {
+            "status": "cached",
+            "cvss": 9.8,
+            "epss": 0.99992,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          },
+          "CVE-2021-42013": {
+            "status": "cached",
+            "cvss": 9.8,
+            "epss": 0.99964,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 89.0,
+        "level": "critical",
+        "source": "CVE-2021-41773",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 49.0,
+          "epss": 24.998,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0005",
+      "fingerprint": "1c940aaf63585b5c50f572f4c6b3df2db9b6000ffade08088337131d073e3b50",
+      "type": "suricata_alert",
+      "subject": "TEST Application alert",
+      "start": "2026-12-17T03:56:00Z",
+      "end": "2026-12-17T03:56:00Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.17",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000007,
+        "severity": 1,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2022-22965": {
+            "status": "cached",
+            "cvss": 9.8,
+            "epss": 0.99638,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 88.9,
+        "level": "critical",
+        "source": "CVE-2022-22965",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 49.0,
+          "epss": 24.9095,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0006",
+      "fingerprint": "b1f62ebf252885a447ff800efe18e2aa38c17454d8e317f9a4ef1a7e9f7b1ac1",
+      "type": "suricata_alert",
+      "subject": "TEST Application alert",
+      "start": "2026-12-17T05:32:00Z",
+      "end": "2026-12-17T05:32:00Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.15",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "alert_severity",
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000007,
+        "severity": 1,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2022-22965": {
+            "status": "cached",
+            "cvss": 9.8,
+            "epss": 0.99638,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 88.9,
+        "level": "critical",
+        "source": "CVE-2022-22965",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 49.0,
+          "epss": 24.9095,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "restrict_connection",
+        "simulated": true,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0007",
+      "fingerprint": "465a44a0bf050e969c7c5df0de75296b6bbde7f1b919c638ee7873f455191002",
+      "type": "suricata_alert",
+      "subject": "TEST TLS alert",
+      "start": "2026-12-17T03:32:00Z",
+      "end": "2026-12-17T03:32:00Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.16",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000006,
+        "severity": 2,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2014-0160": {
+            "status": "cached",
+            "cvss": 7.5,
+            "epss": 0.99999,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 77.5,
+        "level": "high",
+        "source": "CVE-2014-0160",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 37.5,
+          "epss": 24.99975,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0008",
+      "fingerprint": "6e3f31e36b7a719590588d40adb8f2875976998921d7fc48214a18dc987a5a17",
+      "type": "suricata_alert",
+      "subject": "TEST TLS alert",
+      "start": "2026-12-17T04:44:00Z",
+      "end": "2026-12-17T04:44:00Z",
+      "event_count": 1,
+      "src_ip": "198.51.100.16",
+      "dest_ip": "192.0.2.80",
+      "reasons": [
+        "cvss",
+        "epss",
+        "kev"
+      ],
+      "metrics": {
+        "signature_id": 1000006,
+        "severity": 2,
+        "signature_peak": 1,
+        "vulnerabilities": {
+          "CVE-2014-0160": {
+            "status": "cached",
+            "cvss": 7.5,
+            "epss": 0.99999,
+            "epss_date": "2026-12-20",
+            "kev_status": "confirmed",
+            "peak": 1,
+            "reasons": [
+              "cvss",
+              "epss",
+              "kev"
+            ]
+          }
+        }
+      },
+      "risk": {
+        "score": 77.5,
+        "level": "high",
+        "source": "CVE-2014-0160",
+        "factors": {
+          "frequency": 0.0,
+          "cvss": 37.5,
+          "epss": 24.99975,
+          "kev": 15
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0009",
+      "fingerprint": "1001249b860475fc13146c78b39a7a866b2a822d11ad9cc6fff4ef3dd31d0d97",
+      "type": "dns_anomaly",
+      "subject": "192.0.2.25",
+      "start": "2026-12-17T02:59:35Z",
+      "end": "2026-12-17T03:00:25Z",
+      "event_count": 51,
+      "src_ip": "192.0.2.25",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains",
+        "dns_frequency"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 51,
+        "unique_subdomains": 51,
+        "subdomains": {
+          "example.test": 51
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 51.0,
+        "level": "high",
+        "source": "dns",
+        "factors": {
+          "frequency": 25.5,
+          "subdomains": 25.5,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0010",
+      "fingerprint": "5ced6661c4ad61f25f9a68b73beb6be9d64ed8c3eccfce38077dec1cad380801",
+      "type": "dns_anomaly",
+      "subject": "10.0.0.21",
+      "start": "2026-12-17T03:26:00Z",
+      "end": "2026-12-17T03:26:49Z",
+      "event_count": 50,
+      "src_ip": "10.0.0.21",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains",
+        "dns_frequency"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 50,
+        "unique_subdomains": 50,
+        "subdomains": {
+          "example.test": 50
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 50.0,
+        "level": "high",
+        "source": "dns",
+        "factors": {
+          "frequency": 25.0,
+          "subdomains": 25.0,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "disabled",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0011",
+      "fingerprint": "bd4df893a960f305e63fd08dafe1bb3dd16aa0cdbaf07d711b1e4ada46311d0b",
+      "type": "dns_anomaly",
+      "subject": "10.0.0.22",
+      "start": "2026-12-17T04:19:00Z",
+      "end": "2026-12-17T04:19:48Z",
+      "event_count": 49,
+      "src_ip": "10.0.0.22",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 49,
+        "unique_subdomains": 49,
+        "subdomains": {
+          "example.test": 49
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 49.0,
+        "level": "medium",
+        "source": "dns",
+        "factors": {
+          "frequency": 24.5,
+          "subdomains": 24.5,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0012",
+      "fingerprint": "8c006ab3740c6812808aa936dae0659e6431c5d1241a95cc5cfb15156f729e90",
+      "type": "suricata_alert",
+      "subject": "TEST SSH connection to lab server",
+      "start": "2026-12-17T06:01:00Z",
+      "end": "2026-12-17T06:02:00Z",
+      "event_count": 7,
+      "src_ip": "10.1.0.22",
+      "dest_ip": "10.1.0.30",
+      "reasons": [
+        "alert_repeat"
+      ],
+      "metrics": {
+        "signature_id": 1000022,
+        "severity": 3,
+        "signature_peak": 7,
+        "vulnerabilities": {}
+      },
+      "risk": {
+        "score": 46.7,
+        "level": "medium",
+        "source": "alert",
+        "factors": {
+          "severity": 20.0,
+          "frequency": 26.6666666667
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0013",
+      "fingerprint": "e15d8570f37da8875e5cac69d50d568ef7e52d14e7f81de9da6d5310cbd8c7f4",
+      "type": "suricata_alert",
+      "subject": "TEST HTTP access to test service",
+      "start": "2026-12-17T06:01:00Z",
+      "end": "2026-12-17T06:01:40Z",
+      "event_count": 5,
+      "src_ip": "10.1.0.21",
+      "dest_ip": "10.1.0.30",
+      "reasons": [
+        "alert_repeat"
+      ],
+      "metrics": {
+        "signature_id": 1000021,
+        "severity": 3,
+        "signature_peak": 5,
+        "vulnerabilities": {}
+      },
+      "risk": {
+        "score": 37.8,
+        "level": "medium",
+        "source": "alert",
+        "factors": {
+          "severity": 20.0,
+          "frequency": 17.7777777778
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0014",
+      "fingerprint": "3b031ac75a9cea7377f58de6d9ffef591ea4f45d43e610cae70e19d75f86ab32",
+      "type": "dns_anomaly",
+      "subject": "10.1.0.12",
+      "start": "2026-12-17T06:02:20Z",
+      "end": "2026-12-17T06:02:30Z",
+      "event_count": 6,
+      "src_ip": "10.1.0.12",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 6,
+        "unique_subdomains": 30,
+        "subdomains": {
+          "sync.test": 30
+        },
+        "episodes": 2
+      },
+      "risk": {
+        "score": 28.0,
+        "level": "medium",
+        "source": "dns",
+        "factors": {
+          "frequency": 3.0,
+          "subdomains": 15.0,
+          "recurrence": 10.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0015",
+      "fingerprint": "36e0ab3cc7b088a9c3d10ae7980e8b7098d82b886bade71eb025533d269ca300",
+      "type": "dns_anomaly",
+      "subject": "10.1.0.13",
+      "start": "2026-12-17T06:00:40Z",
+      "end": "2026-12-17T06:00:54Z",
+      "event_count": 8,
+      "src_ip": "10.1.0.13",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 8,
+        "unique_subdomains": 30,
+        "subdomains": {
+          "inventory.test": 30
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 19.0,
+        "level": "low",
+        "source": "dns",
+        "factors": {
+          "frequency": 4.0,
+          "subdomains": 15.0,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0016",
+      "fingerprint": "1e704b35d283c61a97ea9f06ae15cbcc82ec286396185f31329cb90f2bea234a",
+      "type": "dns_anomaly",
+      "subject": "10.1.0.12",
+      "start": "2026-12-17T06:00:20Z",
+      "end": "2026-12-17T06:00:30Z",
+      "event_count": 6,
+      "src_ip": "10.1.0.12",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 6,
+        "unique_subdomains": 30,
+        "subdomains": {
+          "sync.test": 30
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 18.0,
+        "level": "low",
+        "source": "dns",
+        "factors": {
+          "frequency": 3.0,
+          "subdomains": 15.0,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    },
+    {
+      "id": "THR-0017",
+      "fingerprint": "c9d7b9ae8fce595cbd933f0cfc308afd712a96fd9499dc8c49e85520b271c63b",
+      "type": "dns_anomaly",
+      "subject": "10.1.0.11",
+      "start": "2026-12-17T06:00:00Z",
+      "end": "2026-12-17T06:00:08Z",
+      "event_count": 5,
+      "src_ip": "10.1.0.11",
+      "dest_ip": null,
+      "reasons": [
+        "dns_subdomains"
+      ],
+      "metrics": {
+        "window_seconds": 60,
+        "peak_requests": 5,
+        "unique_subdomains": 30,
+        "subdomains": {
+          "devices.test": 30
+        },
+        "episodes": 1
+      },
+      "risk": {
+        "score": 17.5,
+        "level": "low",
+        "source": "dns",
+        "factors": {
+          "frequency": 2.5,
+          "subdomains": 15.0,
+          "recurrence": 0.0
+        },
+        "missing_factors": []
+      },
+      "response": {
+        "action": "log",
+        "simulated": false,
+        "telegram_status": "not_required",
+        "message_part": null,
+        "sent_at": null,
+        "error_code": null
+      }
+    }
+  ]
+}

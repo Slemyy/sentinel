@@ -16,3 +16,7 @@ cache/
 .DS_Store
 .idea/
 .vscode/
+
+# Локальные отчёты, кроме примера для проверки
+/reports/*
+!/reports/example/
