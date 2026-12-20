@@ -91,7 +91,7 @@ def draw(ax: Axes, report: Report, compact: bool = False) -> None:
         if not compact:
             style.label(ax, 0.8, y, percent(info.get("epss")), size, align="right")
             kev = {"confirmed": "Да", "not_returned": "Нет записи"}.get(
-                info.get("kev_status"), "—"
+                info.get("kev_status") or "", "—"
             )
             style.label(ax, 0.955, y, kev, size, align="right")
     if not compact:

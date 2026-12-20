@@ -41,6 +41,8 @@ def timestamp(value: str) -> datetime:
 
 
 def period(report: Report) -> str:
+    if report.sources.get("suricata", {}).get("status") == "error":
+        return "Ошибка чтения журнала"
     if not report.threats:
         return "Нет обнаруженных угроз"
     first = min(timestamp(t["start"]) for t in report.threats)
