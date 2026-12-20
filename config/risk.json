@@ -1,0 +1,6 @@
+{
+    "dns": {"frequency": 50, "subdomains": 30, "recurrence": 20},
+    "reputation": {"malicious": 85, "suspicious": 15},
+    "vulnerability": {"cvss": 50, "epss": 25, "kev": 15, "frequency": 10},
+    "alert": {"severity": 60, "frequency": 40}
+}

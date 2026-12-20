@@ -44,6 +44,16 @@ class Settings:
     epss_threshold: float
     request_timeout: int
 
+    # Параметры оценки риска
+    risk_weights_path: Path
+    risk_medium_threshold: int
+    risk_high_threshold: int
+    risk_critical_threshold: int
+    dns_episode_window_seconds: int
+    vt_malicious_saturation: int
+    vt_suspicious_saturation: int
+    alert_repeat_saturation: int
+
     @property
     def telegram_enabled(self) -> bool:
         return bool(self.telegram_bot_token and self.telegram_chat_id)
@@ -99,6 +109,17 @@ def parse_settings(values: dict) -> Settings:
     if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
         raise ValueError("Недопустимый уровень LOG_LEVEL")
 
+    medium = positive_int("RISK_MEDIUM_THRESHOLD")
+    high = positive_int("RISK_HIGH_THRESHOLD")
+    critical = positive_int("RISK_CRITICAL_THRESHOLD")
+    if not medium < high < critical <= 100:
+        raise ValueError(
+            "Ожидается RISK_MEDIUM_THRESHOLD < RISK_HIGH_THRESHOLD < RISK_CRITICAL_THRESHOLD <= 100"
+        )
+    saturation = positive_int("ALERT_REPEAT_SATURATION")
+    if saturation < 2:
+        raise ValueError("ALERT_REPEAT_SATURATION должен быть не меньше 2")
+
     return Settings(
         virustotal_api_key=value("VIRUSTOTAL_API_KEY"),
         vulners_api_key=value("VULNERS_API_KEY"),
@@ -127,4 +148,12 @@ def parse_settings(values: dict) -> Settings:
         alert_window_seconds=positive_int("ALERT_WINDOW_SECONDS"),
         alert_severity_threshold=positive_int("ALERT_SEVERITY_THRESHOLD"),
         request_timeout=positive_int("REQUEST_TIMEOUT"),
+        risk_weights_path=path("RISK_WEIGHTS_PATH"),
+        risk_medium_threshold=medium,
+        risk_high_threshold=high,
+        risk_critical_threshold=critical,
+        dns_episode_window_seconds=positive_int("DNS_EPISODE_WINDOW_SECONDS"),
+        vt_malicious_saturation=positive_int("VT_MALICIOUS_SATURATION"),
+        vt_suspicious_saturation=positive_int("VT_SUSPICIOUS_SATURATION"),
+        alert_repeat_saturation=saturation,
     )
