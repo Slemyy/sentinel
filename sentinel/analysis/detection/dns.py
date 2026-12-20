@@ -83,6 +83,7 @@ def detect_dns(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                         "window_seconds": settings.dns_window_seconds,
                         "peak_requests": len(window),
                         "subdomains": {},
+                        "dns_windows": {},
                     },
                 )
                 threats.append(episode)
@@ -90,6 +91,10 @@ def detect_dns(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                 episode.event_count = index - first_index + 1
                 episode.end = now
             metrics = episode.metrics
+            # При равном числе запросов достаточно окна с наибольшим разнообразием.
+            windows = metrics["dns_windows"]
+            unique = max((len(labels) for labels in counts.values()), default=0)
+            windows[len(window)] = max(windows.get(len(window), 0), unique)
             metrics["peak_requests"] = max(metrics["peak_requests"], len(window))
             if frequent and "dns_frequency" not in episode.reasons:
                 episode.reasons.append("dns_frequency")
