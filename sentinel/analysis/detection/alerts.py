@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import timedelta
 
 import pandas as pd
@@ -31,9 +31,22 @@ def detect_alerts(events: pd.DataFrame, settings: Settings) -> list[Threat]:
     """Объединяет приоритет, повторы и уязвимости в одном обнаружении."""
     alerts = events.loc[events["event_type"] == "alert", :].sort_values("timestamp")
     groups: dict[tuple, list[dict]] = defaultdict(list)
+    # Повтор CVE учитывается и при смене сигнатуры у той же пары IP.
+    history = defaultdict(deque)
+    duration = timedelta(seconds=settings.alert_window_seconds)
     for row in alerts.to_dict("records"):
         sid = row.get("signature_id")
         key = (row["src_ip"], row["dest_ip"], int(sid) if pd.notna(sid) else None)
+        row["counts"] = {}
+        identifiers = [("cve", cve) for cve in row.get("cves", [])]
+        if key[2] is not None:
+            identifiers.append(("signature", key[2]))
+        for identifier in identifiers:
+            times = history[(key[:2], identifier)]
+            while times and row["timestamp"] - times[0] >= duration:
+                times.popleft()
+            times.append(row["timestamp"])
+            row["counts"][identifier] = len(times)
         groups[key].append(row)
 
     threats = []
@@ -53,8 +66,13 @@ def detect_alerts(events: pd.DataFrame, settings: Settings) -> list[Threat]:
             if severity is not None and severity <= settings.alert_severity_threshold:
                 reasons.append("alert_severity")
 
+            peaks = {}
             reports = {}
             for row in batch:
+                for identifier, count in row["counts"].items():
+                    peaks[identifier] = max(peaks.get(identifier, 0), count)
+                for cve in row.get("cves", []):
+                    reports.setdefault(cve, {})
                 reports.update(row.get("vulners", {}))
             findings = detect_vulnerabilities(reports, settings)
             for matches in findings.values():
@@ -76,6 +94,10 @@ def detect_alerts(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                     metrics={
                         "signature_id": sid,
                         "severity": severity,
+                        "signature_peak": peaks.get(("signature", sid)),
+                        "cve_peaks": {
+                            cve: peaks.get(("cve", cve), 1) for cve in reports
+                        },
                         "vulners": reports,
                         "cve_reasons": findings,
                     },
