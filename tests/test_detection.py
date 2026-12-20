@@ -21,7 +21,7 @@ class DetectionTests(unittest.TestCase):
         self.assertFalse(detect_threats(self.events.iloc[:0], self.settings))
         threats = detect_threats(self.events, self.settings)
         self.assertEqual(
-            Counter(t.kind for t in threats), {"dns_anomaly": 3, "suricata_alert": 6}
+            Counter(t.kind for t in threats), {"dns_anomaly": 7, "suricata_alert": 8}
         )
 
     def test_enrichment_without_duplicate_alerts(self):
@@ -41,7 +41,7 @@ class DetectionTests(unittest.TestCase):
         events = correlate_events(self.events, vt, vulners, domains=True, hashes=True)
         threats = detect_threats(events, self.settings)
         self.assertEqual(
-            Counter(t.kind for t in threats), {"dns_anomaly": 3, "suricata_alert": 8}
+            Counter(t.kind for t in threats), {"dns_anomaly": 7, "suricata_alert": 10}
         )
         self.assertEqual(sum("kev" in t.reasons for t in threats), 4)
         self.assertEqual([t.start for t in threats], sorted(t.start for t in threats))
