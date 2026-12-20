@@ -90,6 +90,8 @@ def parse_event(event: dict) -> EventRow | None:
         if not isinstance(queries, list) or not queries:
             raise ValueError("пустой или некорректный список DNS-запросов")
         domains = [query["rrname"] for query in queries]
+        if not all(isinstance(name, str) and name.strip() for name in domains):
+            raise ValueError("ожидались непустые имена DNS")
     elif kind == "alert":
         signature = details["signature"]
         if not isinstance(signature, str):
