@@ -153,3 +153,37 @@ def save_chart(
             fig.savefig(path, format="png", dpi=DPI)
         finally:
             fig.clear()
+
+
+def stack(
+    ax: Axes,
+    counts: dict,
+    maximum: int,
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    compact: bool,
+) -> None:
+    """Рисует сегменты в едином масштабе для всех строк диаграммы."""
+    for level, color in COLORS.items():
+        value = counts.get(level, 0)
+        if not value:
+            continue
+        length = width * value / maximum
+        ax.add_patch(
+            Rectangle(
+                (x, y - height / 2),
+                length,
+                height,
+                transform=ax.transAxes,
+                color=color,
+                lw=0,
+            )
+        )
+        if length >= (0.019 if compact else 0.013) * (len(str(value)) + 1):
+            ink = INK if level in ("medium", "high") else "white"
+            label(
+                ax, x + length / 2, y, value, 10 if compact else 13, ink, True, "center"
+            )
+        x += length
