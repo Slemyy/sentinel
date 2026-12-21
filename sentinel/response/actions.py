@@ -45,19 +45,29 @@ class Response:
         )
 
 
-def respond(threat: Threat, settings: Settings) -> Response:
+def decide(threat: Threat, settings: Settings) -> Response:
     """Регистрирует решение без изменения сети и файлов."""
     level = threat.risk_level
     if not level or threat.risk_score is None:
         raise ValueError("Сначала рассчитайте риск")
     rank = RISK_LEVELS.index(level)
     notify = rank >= RISK_LEVELS.index(settings.notify_min_level)
-    simulation = None
+    simulation = (
+        ACTIONS[threat.kind]
+        if rank >= RISK_LEVELS.index(settings.block_min_level)
+        else None
+    )
+    return Response(threat, notify, simulation)
+
+
+def respond(threat: Threat, settings: Settings) -> Response:
+    item = decide(threat, settings)
+    level = threat.risk_level
+    assert level is not None
+    simulation = item.simulation
     target = " ".join(threat.subject.split())
     if threat.kind == "suricata_alert":
         target += f" | {threat.src_ip} → {threat.dest_ip}"
-    if rank >= RISK_LEVELS.index(settings.block_min_level):
-        simulation = ACTIONS[threat.kind]
     logger.log(
         PRIORITIES[level],
         "%s | %.1f | %s%s",
@@ -66,4 +76,4 @@ def respond(threat: Threat, settings: Settings) -> Response:
         target,
         f" | [ИМИТАЦИЯ] {simulation}" if simulation else "",
     )
-    return Response(threat, notify, simulation)
+    return item

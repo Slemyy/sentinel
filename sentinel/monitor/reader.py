@@ -64,9 +64,19 @@ class Reader:
                     logger.info(
                         "Ротация %s, следующий опрос начнётся с нового файла", self.path
                     )
+            if self.waiting:
+                logger.info("Журнал доступен. Чтение возобновлено")
             self.waiting = False
+        except FileNotFoundError:
+            if not self.waiting:
+                logger.info("Ожидание файла %s", self.path)
+            self.waiting = True
         except OSError as error:
             if not self.waiting:
-                logger.warning("Ожидание журнала %s: %s", self.path, error)
+                logger.warning(
+                    "Не удалось прочитать %s. Повторю попытку (%s)",
+                    self.path,
+                    error.strerror,
+                )
             self.waiting = True
         return lines

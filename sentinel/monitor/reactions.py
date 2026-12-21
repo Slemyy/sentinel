@@ -4,7 +4,8 @@ from dataclasses import replace
 
 from sentinel.analysis.detection.model import Threat
 from sentinel.config import RISK_LEVELS, Settings
-from sentinel.response.actions import Response, respond
+from sentinel.response.actions import Response, decide
+from sentinel.response.cards import log_threat
 from sentinel.response.delivery import notify
 from sentinel.response.history import fingerprint
 
@@ -13,13 +14,20 @@ class Reactions:
     """Сохраняет результат доставки при уточнении одного эпизода."""
 
     def __init__(
-        self, settings: Settings, *, telegram: bool, preview: bool, force: bool
+        self,
+        settings: Settings,
+        *,
+        telegram: bool,
+        preview: bool,
+        force: bool,
+        baseline: dict[str, Threat] | None = None,
     ):
         self.settings = settings
         self.telegram = telegram
         self.preview = preview
         self.force = force
         self.items: dict[str, Response] = {}
+        self.baseline = baseline or {}
         self.parts = 0
 
     def update(self, threats: list[Threat]):
@@ -32,7 +40,10 @@ class Reactions:
                 previous.threat = threat
                 current[key] = previous
                 continue
-            item = respond(threat, self.settings)
+            item = decide(threat, self.settings)
+            before = previous.threat if previous else self.baseline.get(key)
+            if not before or before.risk_level != threat.risk_level:
+                log_threat(item, self.settings, before)
             current[key] = item
             if previous and RISK_LEVELS.index(
                 previous.threat.risk_level or ""

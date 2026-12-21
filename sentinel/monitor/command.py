@@ -12,6 +12,7 @@ from sentinel.analysis.detection.stats import source_stats
 from sentinel.config import Settings
 from sentinel.logger import monitoring_logs
 from sentinel.monitor.enrichment import Enrichment
+from sentinel.monitor.output import period_summary, startup
 from sentinel.monitor.reactions import Reactions
 from sentinel.monitor.reader import Reader
 from sentinel.monitor.state import Checkpoint
@@ -67,11 +68,7 @@ def monitor(args: Namespace, settings: Settings, stop: Event):
                 )
             )
         )
-        logger.info(
-            "Наблюдение за %s с позиции %d. Остановка по Ctrl+C",
-            args.log,
-            position.offset if position else 0,
-        )
+        startup(args, settings, position.offset if position else 0)
         while True:
             window = Window(settings, context)
             reactions = Reactions(
@@ -79,11 +76,16 @@ def monitor(args: Namespace, settings: Settings, stop: Event):
                 telegram=args.telegram,
                 preview=args.dry_run,
                 force=args.force_notify,
+                baseline=window.baseline,
             )
             started = time.monotonic()
             vt, vulners = worker.vt.remaining, worker.vulners.remaining
             final = read_period(reader, worker, window, reactions, started, stop)
             if window.total and reader.position:
+                if final:
+                    logger.info(
+                        "Остановка мониторинга. Завершаю проверки и сохраняю отчёт…"
+                    )
                 worker.finish(window)
                 reactions.update(window.changes())
                 sources = source_stats(
@@ -111,14 +113,10 @@ def monitor(args: Namespace, settings: Settings, stop: Event):
                 # До успешной записи отчёта повторный запуск может перечитать пакет.
                 context = window.context()
                 state.save(reader.position, context)
-                logger.info(
-                    "Обработано событий: %d | угроз: %d | отчёт: %s",
-                    sources["suricata"]["processed_events"],
-                    len(report.threats),
-                    path,
-                )
+                period_summary(report, path)
             if final:
                 break
+    logger.info("Мониторинг остановлен")
 
 
 def follow(args: Namespace, settings: Settings):
