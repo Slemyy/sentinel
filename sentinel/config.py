@@ -43,6 +43,7 @@ class Settings:
     dns_threshold: int
     dns_window_seconds: int
     dns_subdomain_threshold: int
+    reputation_episode_seconds: int
     vt_malicious_threshold: int
     vt_suspicious_threshold: int
     alert_repeat_threshold: int
@@ -164,6 +165,7 @@ def parse_settings(values: dict) -> Settings:
         dns_threshold=positive_int("DNS_THRESHOLD"),
         dns_window_seconds=positive_int("DNS_WINDOW_SECONDS"),
         dns_subdomain_threshold=positive_int("DNS_SUBDOMAIN_THRESHOLD"),
+        reputation_episode_seconds=positive_int("REPUTATION_EPISODE_SECONDS"),
         vt_malicious_threshold=positive_int("VT_MALICIOUS_THRESHOLD"),
         vt_suspicious_threshold=positive_int("VT_SUSPICIOUS_THRESHOLD"),
         alert_repeat_threshold=positive_int("ALERT_REPEAT_THRESHOLD"),

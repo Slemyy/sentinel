@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 import pandas as pd
 
@@ -25,8 +26,10 @@ def indicators(row: dict):
 
 
 def detect_reputation(events: pd.DataFrame, settings: Settings) -> list[Threat]:
-    """Объединяет повторные упоминания одного объекта в журнале."""
-    threats: dict[tuple[str, str], Threat] = {}
+    """Разделяет эпизоды по времени с последнего появления каждого объекта."""
+    gap = timedelta(seconds=settings.reputation_episode_seconds)
+    latest: dict[tuple[str, str], Threat] = {}
+    threats = []
     observed = set()
     for row in events.sort_values("timestamp").to_dict("records"):
         seen = set()
@@ -57,11 +60,12 @@ def detect_reputation(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                 continue
 
             now = row["timestamp"]
-            if key in threats:
-                threats[key].event_count += 1
-                threats[key].end = now
+            previous = latest.get(key)
+            if previous is not None and now - previous.end < gap:
+                previous.event_count += 1
+                previous.end = now
             else:
-                threats[key] = Threat(
+                episode = Threat(
                     kind=f"{kind}_reputation",
                     subject=subject,
                     start=now,
@@ -69,4 +73,6 @@ def detect_reputation(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                     reasons=reasons,
                     metrics={"malicious": malicious, "suspicious": suspicious},
                 )
-    return list(threats.values())
+                latest[key] = episode
+                threats.append(episode)
+    return threats
