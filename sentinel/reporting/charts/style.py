@@ -116,6 +116,8 @@ def frame(report: Report, title: str, dashboard: bool = False) -> Figure:
         "partial": "частично",
         "error": "ошибка",
         "unused": "нет объектов",
+        "no_data": "нет данных",
+        "skipped": "пропущено",
     }
     sources = []
     for key, name in (("virustotal", "VirusTotal"), ("vulners", "Vulners")):

@@ -13,13 +13,20 @@ def api_stats(reports: Iterable[dict], requests: int) -> dict:
     counts = Counter(r["status"] for r in reports)
     total = sum(counts.values())
     available = counts["cached"] + counts["ok"]
+    no_data = counts["not_found"] + counts["no_score"]
+    skipped = counts["limit"] + counts["no_key"] + counts["skipped"]
+    errors = total - available - no_data - skipped
     if not total:
         status = "unused"
     elif counts["no_key"] == total:
         status = "disabled"
-    elif available == 0:
+    elif skipped == total:
+        status = "skipped"
+    elif no_data == total:
+        status = "no_data"
+    elif errors and not (available or no_data):
         status = "error"
-    elif available < total:
+    elif errors or skipped:
         status = "partial"
     elif counts["cached"] == total and not requests:
         status = "cached"
@@ -29,7 +36,9 @@ def api_stats(reports: Iterable[dict], requests: int) -> dict:
         "status": status,
         "api_requests": requests,
         "cache_hits": counts["cached"],
-        "errors": total - available - counts["no_key"] - counts["limit"],
+        "no_data": no_data,
+        "skipped": skipped,
+        "errors": errors,
         "by_status": dict(counts),
     }
 
