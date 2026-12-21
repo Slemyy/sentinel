@@ -21,6 +21,31 @@ API_URL = "https://vulners.com/api/v3/search/id/"
 BATCH_SIZE = 50
 
 
+def valid_score(value, maximum: int) -> bool:
+    return type(value) in (int, float) and 0 <= value <= maximum
+
+
+def valid_cached_report(report: dict) -> bool:
+    # Старые записи могут содержать только CVSS.
+    if not valid_score(report.get("cvss"), 10):
+        return False
+    if "kev_status" in report and report["kev_status"] not in (
+        "confirmed",
+        "not_returned",
+        "unknown",
+    ):
+        return False
+    if "epss" not in report:
+        return "epss_date" not in report
+    if not valid_score(report["epss"], 1):
+        return False
+    try:
+        date.fromisoformat(report.get("epss_date", ""))
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def parse_document(document: dict) -> dict:
     """Извлекает CVSS из записи NVD, отличая заглушку от оценки 0."""
     if not isinstance(document, dict):
@@ -34,11 +59,7 @@ def parse_document(document: dict) -> dict:
     if not version or version == "NONE":
         return {"status": "no_score"}
     score = cvss.get("score")
-    if (
-        isinstance(score, bool)
-        or not isinstance(score, (int, float))
-        or not 0 <= score <= 10
-    ):
+    if not valid_score(score, 10):
         return {"status": "error"}
     return {"status": "ok", "cvss": score, "version": str(version), "source": "NVD"}
 
@@ -53,11 +74,7 @@ def extract_epss(cve: str, document: dict) -> dict:
         if not isinstance(entry, dict) or entry.get("cve") != cve:
             continue
         score = entry.get("epss")
-        if (
-            isinstance(score, bool)
-            or not isinstance(score, (int, float))
-            or not 0 <= score <= 1
-        ):
+        if not valid_score(score, 1):
             continue
         try:
             day = date.fromisoformat(entry["date"]).isoformat()
@@ -156,7 +173,7 @@ class VulnersClient:
         """Проверяет уникальные CVE и сохраняет отдельный результат для каждой."""
         ids = dict.fromkeys(item.strip().upper() for item in identifiers)
         valid = [key for key in ids if re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,}", key)]
-        results = self.cache.get_many(valid)
+        results = self.cache.get_many(valid, validate=valid_cached_report)
         # Старые записи с одним CVSS остаются запасным вариантом при сбое API.
         pending = [key for key in valid if "kev_status" not in results.get(key, {})]
 

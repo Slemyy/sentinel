@@ -6,6 +6,7 @@ import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
+from typing import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,9 @@ class ReportCache:
         self.table, self.key = TABLES[source]
         self.ttl = ttl_hours * 3600
 
-    def get_many(self, keys: list[str]) -> dict:
+    def get_many(
+        self, keys: list[str], *, validate: Callable[[dict], bool] | None = None
+    ) -> dict:
         reports = {}
         if not keys or not self.database.exists():
             return reports
@@ -50,11 +53,17 @@ class ReportCache:
                     for key, raw, checked_at in rows:
                         try:
                             data = json.loads(raw)
-                            if isinstance(data, dict):
-                                reports[key] = dict(
-                                    data, checked_at=checked_at, status="cached"
-                                )
-                        except (TypeError, ValueError):
+                            if (
+                                not isinstance(data, dict)
+                                or type(checked_at) is not int
+                            ):
+                                raise ValueError
+                            if validate and not validate(data):
+                                raise ValueError
+                            reports[key] = dict(
+                                data, checked_at=checked_at, status="cached"
+                            )
+                        except (TypeError, ValueError, RecursionError):
                             logger.warning("Повреждена запись в %s", self.table)
         except (OSError, sqlite3.Error) as error:
             logger.warning("Не удалось прочитать кеш %s: %s", self.table, error)

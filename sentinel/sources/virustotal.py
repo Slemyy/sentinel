@@ -65,12 +65,16 @@ def normalize_domain(name: str) -> str | None:
     return domain
 
 
+def valid_verdicts(report: dict) -> bool:
+    return all(type(report.get(key)) is int and report[key] >= 0 for key in VERDICTS)
+
+
 def parse_report(payload: dict) -> dict:
     """Извлекает статистику последнего анализа и сведения о сети."""
     attributes = payload["data"]["attributes"]
     stats = attributes["last_analysis_stats"]
     report = {name: stats[name] for name in VERDICTS}
-    if any(type(count) is not int or count < 0 for count in report.values()):
+    if not valid_verdicts(report):
         raise ValueError("некорректное число вердиктов")
     for name in ("reputation", "country", "as_owner", "last_analysis_date"):
         report[name] = attributes.get(name)
@@ -95,7 +99,7 @@ class VirusTotalClient:
 
     def _lookup(self, endpoint: str, key: str, cache: ReportCache) -> dict:
         # Все типы запросов используют общий интервал и бюджет клиента.
-        cached = cache.get_many([key]).get(key)
+        cached = cache.get_many([key], validate=valid_verdicts).get(key)
         if cached:
             return cached
         if not self.settings.virustotal_api_key:
