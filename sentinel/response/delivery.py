@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from html import unescape
 
 from sentinel.config import Settings
+from sentinel.logger import detail
 from sentinel.response.actions import NotificationResult, Response
 from sentinel.response.history import History
 from sentinel.response.notifications import messages
@@ -30,7 +31,7 @@ def deliver(
         if id(item) not in selected:
             item.notification = NotificationResult("duplicate")
     if not pending:
-        logger.info("Новых уведомлений нет")
+        detail(logger, "Новых уведомлений нет")
         return
 
     client = TelegramClient(settings)

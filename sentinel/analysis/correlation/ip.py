@@ -4,6 +4,7 @@ from ipaddress import ip_address
 
 import pandas as pd
 
+from sentinel.logger import detail
 from sentinel.sources.virustotal import VirusTotalClient, is_public
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ def correlate_ips(
     for ip, count in public_ips(events) if checks is None else checks:
         report = client.check_ip(ip)
         reports[ip] = report
-        logger.info(
+        detail(
+            logger,
             "%s | срабатываний: %d | VirusTotal: %s | malicious: %s | suspicious: %s",
             ip,
             count,
@@ -46,7 +48,10 @@ def correlate_ips(
             reports.get(ip) if alert else None
             for ip, alert in zip(events[f"{side}_ip"], alerts)
         ]
-    logger.info(
-        "Срабатываний: %d | уникальных публичных IP: %d", alerts.sum(), len(reports)
+    detail(
+        logger,
+        "Срабатываний: %d | уникальных публичных IP: %d",
+        alerts.sum(),
+        len(reports),
     )
     return result

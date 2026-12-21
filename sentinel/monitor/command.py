@@ -10,6 +10,7 @@ from threading import Event
 
 from sentinel.analysis.detection.stats import source_stats
 from sentinel.config import Settings
+from sentinel.logger import monitoring_logs
 from sentinel.monitor.enrichment import Enrichment
 from sentinel.monitor.reactions import Reactions
 from sentinel.monitor.reader import Reader
@@ -42,8 +43,7 @@ def read_period(
         if final or (window.total and now - started >= settings.follow_report_interval):
             return final
         if now >= next_batch:
-            updated = worker.collect(window)
-            worker.submit(window)
+            updated = worker.advance(window)
             if updated or len(window.rows) > analyzed:
                 reactions.update(window.changes())
                 analyzed = len(window.rows)
@@ -53,7 +53,7 @@ def read_period(
 
 def monitor(args: Namespace, settings: Settings, stop: Event):
     settings = replace(settings, cvss_threshold=args.cvss_threshold)
-    with ExitStack() as stack:
+    with monitoring_logs(), ExitStack() as stack:
         state = stack.enter_context(closing(Checkpoint(settings.cache_dir, args.log)))
         position, context = state.load()
         reader = stack.enter_context(closing(Reader(args.log, position)))

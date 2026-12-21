@@ -7,6 +7,7 @@ import pandas as pd
 
 from sentinel.analysis.detection.model import Threat
 from sentinel.config import Settings
+from sentinel.logger import detail
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,8 @@ def detect_reputation(events: pd.DataFrame, settings: Settings) -> list[Threat]:
                 reasons.append("vt_suspicious")
             if not reasons:
                 if (malicious or suspicious) and key not in observed:
-                    logger.info(
+                    detail(
+                        logger,
                         "VirusTotal | %s | ниже порога: malicious=%s, suspicious=%s",
                         subject,
                         malicious,

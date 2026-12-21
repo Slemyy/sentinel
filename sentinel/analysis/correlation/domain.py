@@ -3,6 +3,7 @@ from collections import Counter
 
 import pandas as pd
 
+from sentinel.logger import detail
 from sentinel.sources.virustotal import VirusTotalClient, normalize_domain
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,8 @@ def correlate_domains(
     for domain, count in checks:
         report = client.check_domain(domain)
         reports[domain] = report
-        logger.info(
+        detail(
+            logger,
             "%s | DNS-запросов: %d | VirusTotal: %s | malicious: %s | suspicious: %s",
             domain,
             count,

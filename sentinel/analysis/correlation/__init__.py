@@ -10,6 +10,7 @@ from sentinel.analysis.correlation.cve import correlate_cves
 from sentinel.analysis.correlation.domain import correlate_domains, domain_groups
 from sentinel.analysis.correlation.file import correlate_files, file_hashes
 from sentinel.analysis.correlation.ip import correlate_ips, public_ips
+from sentinel.logger import detail
 from sentinel.sources.virustotal import VirusTotalClient
 from sentinel.sources.vulners import VulnersClient
 
@@ -33,7 +34,7 @@ def correlate_events(
     # Считаем уникальные объекты, включая результаты из SQLite.
     def progress(pairs, offset):
         for index, (key, count) in enumerate(pairs, offset + 1):
-            logger.info("VirusTotal | Проверка %d/%d | %s", index, total, key)
+            detail(logger, "VirusTotal | Проверка %d/%d | %s", index, total, key)
             yield key, count
 
     result = correlate_ips(events, client, progress(ips, 0))

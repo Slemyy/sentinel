@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import replace
 
 from sentinel.analysis.correlation import correlate_events
@@ -20,6 +21,7 @@ class Enrichment:
     def __init__(
         self, settings: Settings, *, offline: bool, domains: bool, hashes: bool
     ):
+        self.offline = offline
         if offline:
             settings = replace(settings, virustotal_api_key="", vulners_api_key="")
         self.vt = VirusTotalClient(settings)
@@ -38,6 +40,7 @@ class Enrichment:
         if self.start < self.stop:
             frame = window.frame(self.start).loc[:, COLUMNS]
             self.job = self.pool.submit(
+                copy_context().run,
                 correlate_events,
                 frame,
                 self.vt,
@@ -65,6 +68,14 @@ class Enrichment:
                 row.update(data)
         self.job = None
         return True
+
+    def advance(self, window: Window) -> bool:
+        updated = self.collect(window)
+        self.submit(window)
+        # В автономном режиме сразу учитываем SQLite, сетевых запросов нет.
+        if self.offline:
+            return self.collect(window, wait=True) or updated
+        return updated
 
     def finish(self, window: Window):
         self.collect(window, wait=True)

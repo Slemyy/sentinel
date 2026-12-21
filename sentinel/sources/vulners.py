@@ -12,6 +12,7 @@ import requests
 
 from sentinel.cli import run
 from sentinel.config import Settings
+from sentinel.logger import detail
 from sentinel.sources.suricata import load_events
 from sentinel.storage import ReportCache
 
@@ -110,7 +111,8 @@ def parse_cve(cve: str, documents: dict) -> dict:
 
 def log_report(cve: str, report: dict) -> None:
     epss = report.get("epss")
-    logger.info(
+    detail(
+        logger,
         "%s | Vulners: %s | CVSS: %s | EPSS: %s | KEV: %s",
         cve,
         report["status"],

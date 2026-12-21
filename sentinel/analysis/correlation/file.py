@@ -2,6 +2,7 @@ import logging
 
 import pandas as pd
 
+from sentinel.logger import detail
 from sentinel.sources.virustotal import VirusTotalClient
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,8 @@ def correlate_files(
     for digest, count in file_hashes(events) if checks is None else checks:
         report = client.check_hash(digest)
         reports[digest] = report
-        logger.info(
+        detail(
+            logger,
             "SHA-256 %s | передач: %d | VirusTotal: %s | malicious: %s | suspicious: %s",
             digest,
             count,

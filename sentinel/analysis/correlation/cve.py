@@ -2,6 +2,7 @@ import logging
 
 import pandas as pd
 
+from sentinel.logger import detail
 from sentinel.sources.vulners import VulnersClient, log_report
 
 logger = logging.getLogger(__name__)
@@ -47,7 +48,8 @@ def correlate_cves(events: pd.DataFrame, client: VulnersClient) -> pd.DataFrame:
     result["max_cvss"] = pd.array(maxima, dtype="Float64")
     result["max_epss"] = pd.array(epss_maxima, dtype="Float64")
     result["kev_cves"] = kev_cves
-    logger.info(
+    detail(
+        logger,
         "Уникальных CVE: %d | событий с CVSS: %d | с EPSS: %d | с KEV: %d",
         len(unique),
         result["max_cvss"].count(),
