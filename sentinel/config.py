@@ -31,6 +31,9 @@ class Settings:
     follow_batch_interval: int
     follow_report_interval: int
     log_level: str
+    console_log_level: str
+    file_log_level: str
+    console_colors: bool
     log_max_bytes: int
     log_backup_count: int
 
@@ -122,9 +125,16 @@ def parse_settings(values: dict) -> Settings:
     if interval < 15:
         raise ValueError("VIRUSTOTAL_REQUEST_INTERVAL должен быть не меньше 15 секунд")
 
-    level = value("LOG_LEVEL").upper()
-    if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
-        raise ValueError("Недопустимый уровень LOG_LEVEL")
+    def log_level(name: str, fallback: str = "") -> str:
+        result = value(name).upper() or fallback
+        if result not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+            raise ValueError(f"Недопустимый уровень {name}")
+        return result
+
+    level = log_level("LOG_LEVEL")
+    colors = value("CONSOLE_COLORS").lower()
+    if colors not in {"true", "false"}:
+        raise ValueError("CONSOLE_COLORS должен быть true или false")
 
     medium = positive_int("RISK_MEDIUM_THRESHOLD")
     high = positive_int("RISK_HIGH_THRESHOLD")
@@ -158,6 +168,9 @@ def parse_settings(values: dict) -> Settings:
         follow_batch_interval=positive_int("FOLLOW_BATCH_INTERVAL"),
         follow_report_interval=positive_int("FOLLOW_REPORT_INTERVAL"),
         log_level=level,
+        console_log_level=log_level("CONSOLE_LOG_LEVEL", level),
+        file_log_level=log_level("FILE_LOG_LEVEL", level),
+        console_colors=colors == "true",
         log_max_bytes=positive_int("LOG_MAX_BYTES"),
         log_backup_count=positive_int("LOG_BACKUP_COUNT"),
         cache_dir=path("CACHE_DIR"),

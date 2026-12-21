@@ -36,7 +36,10 @@ def run(command: Callable[[Settings], None]) -> int:
 
     setup_logging(
         settings.log_dir,
-        level=settings.log_level,
+        level=settings.console_log_level,
+        file_level=settings.file_log_level,
+        colors=settings.console_colors,
+        timestamps=True,
         max_bytes=settings.log_max_bytes,
         backups=settings.log_backup_count,
         secrets=(
