@@ -748,7 +748,10 @@ HTTP-запросов хранится отдельно в `api_requests`. По�
 ошибку выполнения или сохранения отчёта, код `2` — ошибку аргументов. События
 выполнения записываются через `logging` в `logs/sentinel-YYYY-MM-DD.log`.
 
-Для проверки проекта выполните
+#### Автотесты
+
+В каталоге [tests](tests/) собраны 25 тестов на `unittest`. Запускайте
+проверки из корня проекта.
 
 ```sh
 uv run --locked python -m unittest discover -s tests
@@ -756,9 +759,17 @@ uv run --locked ruff check
 uv run --locked ruff format --check
 ```
 
-Тесты проверяют в том числе обработку недоступности API, чтение SQLite,
-расчёт риска, защиту от повторной отправки и формирование отчётов.
-HTTP-запросы в тестах подменяются, реальных сообщений бот не отправляет.
+| Файл | Тестов | Что проверяется |
+|---|---:|---|
+| [test_detection.py](tests/test_detection.py) | 2 | Обнаружение угроз по журналу Suricata и сопоставление с данными VirusTotal и Vulners |
+| [test_risk_scoring.py](tests/test_risk_scoring.py) | 5 | Расчёт баллов, выбор оценки для нескольких CVE и работа с неполными данными |
+| [test_risk_levels.py](tests/test_risk_levels.py) | 2 | Границы уровней риска и проверка весов |
+| [test_response_actions.py](tests/test_response_actions.py) | 4 | Выбор действия и порога уведомлений, имитация блокировки |
+| [test_main.py](tests/test_main.py) | 4 | Запуск из командной строки, кеш SQLite, тайм-аут и HTTP 429 |
+| [test_report_command.py](tests/test_report_command.py) | 8 | Отчёты JSON и CSV, графики PNG, статус отправки в Telegram и ошибки чтения журнала |
+
+Тесты подменяют HTTP-запросы и используют временные каталоги.
+Ключи API не нужны, сообщения в Telegram не отправляются.
 
 ## Отчёты
 
