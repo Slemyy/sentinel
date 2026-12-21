@@ -27,6 +27,9 @@ class Settings:
     report_dir: Path
     log_dir: Path
     cache_dir: Path
+    follow_poll_interval: int
+    follow_batch_interval: int
+    follow_report_interval: int
     log_level: str
     log_max_bytes: int
     log_backup_count: int
@@ -151,6 +154,9 @@ def parse_settings(values: dict) -> Settings:
         suricata_log_path=path("SURICATA_LOG_PATH"),
         report_dir=path("REPORT_DIR"),
         log_dir=path("LOG_DIR"),
+        follow_poll_interval=positive_int("FOLLOW_POLL_INTERVAL"),
+        follow_batch_interval=positive_int("FOLLOW_BATCH_INTERVAL"),
+        follow_report_interval=positive_int("FOLLOW_REPORT_INTERVAL"),
         log_level=level,
         log_max_bytes=positive_int("LOG_MAX_BYTES"),
         log_backup_count=positive_int("LOG_BACKUP_COUNT"),

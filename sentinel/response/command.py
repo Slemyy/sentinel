@@ -39,6 +39,13 @@ def response_parser(
     return parser
 
 
+def validate_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if args.telegram and args.offline:
+        parser.error("--offline запрещает отправку в Telegram")
+    if args.force_notify and not (args.telegram or args.dry_run):
+        parser.error("--force-notify требует --telegram или --dry-run")
+
+
 def execute(
     args: argparse.Namespace,
     settings: Settings,
@@ -46,10 +53,7 @@ def execute(
     sources: dict | None = None,
 ) -> list[Response]:
     """Единый проход от загрузки журнала до результата отправки."""
-    if args.telegram and args.offline:
-        parser.error("--offline запрещает отправку в Telegram")
-    if args.force_notify and not (args.telegram or args.dry_run):
-        parser.error("--force-notify требует --telegram или --dry-run")
+    validate_options(args, parser)
     try:
         weights = load_weights(settings.risk_weights_path)
     except ValueError as error:

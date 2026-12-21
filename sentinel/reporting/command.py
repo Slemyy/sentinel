@@ -10,7 +10,7 @@ from sentinel.config import Settings
 from sentinel.reporting.csv_report import write_csv
 from sentinel.reporting.json_report import write_json
 from sentinel.reporting.model import Report, build_report
-from sentinel.response.command import execute, response_parser
+from sentinel.response.command import execute, response_parser, validate_options
 
 logger = logging.getLogger("sentinel.reporting")
 
@@ -62,7 +62,16 @@ def main(settings: Settings, *, prog: str = "python -m sentinel.reporting") -> N
     parser.add_argument(
         "--no-charts", action="store_true", help="Сохранить отчёт без графиков PNG"
     )
+    parser.add_argument(
+        "--follow", action="store_true", help="Следить за новыми строками EVE до Ctrl+C"
+    )
     args = parser.parse_args()
+    if args.follow:
+        from sentinel.monitor.command import follow
+
+        validate_options(args, parser)
+        follow(args, settings)
+        return
     start = time.monotonic()
     sources = {}
     items = execute(args, settings, parser, sources)
