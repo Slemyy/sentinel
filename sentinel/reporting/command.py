@@ -94,3 +94,5 @@ def main(settings: Settings, *, prog: str = "python -m sentinel.reporting") -> N
         levels["critical"],
     )
     logger.info("Отчёт сохранён в %s", path)
+    if sources["suricata"]["status"] == "error":
+        parser.exit(3)

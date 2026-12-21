@@ -116,6 +116,8 @@ def parse_event(event: dict) -> EventRow | None:
         ):
             sha256 = digest.lower()
 
+    if not all(isinstance(event[field], str) for field in ("src_ip", "dest_ip")):
+        raise TypeError("ожидались IP-адреса в виде строк")
     if not isinstance(event["timestamp"], str):
         raise TypeError("ожидалась строка времени EVE")
     # Встроенные типы Pylance не учитывают конструктор Timestamp из строки.
@@ -153,7 +155,13 @@ def load_events(path: Path, stats: dict | None = None) -> pd.DataFrame:
                 total += 1
                 try:
                     row = parse_event(json.loads(line))
-                except (KeyError, TypeError, ValueError, OverflowError) as error:
+                except (
+                    KeyError,
+                    TypeError,
+                    ValueError,
+                    OverflowError,
+                    RecursionError,
+                ) as error:
                     invalid += 1
                     logger.warning(
                         "%s, строка %d пропущена: %s",

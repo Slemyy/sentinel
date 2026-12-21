@@ -75,16 +75,18 @@ class ReportCommandTests(unittest.TestCase):
     def test_formats_and_missing_log(self):
         for fmt in ("json", "csv"):
             output = self.root / fmt
-            self.invoke(
-                "--offline",
-                "--no-charts",
-                "--output",
-                str(output),
-                "--format",
-                fmt,
-                "--log",
-                str(self.root / "missing"),
-            )
+            with self.assertRaises(SystemExit) as exc:
+                self.invoke(
+                    "--offline",
+                    "--no-charts",
+                    "--output",
+                    str(output),
+                    "--format",
+                    fmt,
+                    "--log",
+                    str(self.root / "missing"),
+                )
+            self.assertEqual(exc.exception.code, 3)
             files = list(next(output.iterdir()).iterdir())
             self.assertEqual([p.name for p in files], ["report." + fmt])
             if fmt == "json":
@@ -92,6 +94,16 @@ class ReportCommandTests(unittest.TestCase):
                 self.assertEqual(data["sources"]["suricata"]["status"], "error")
                 self.assertEqual(data["threats"], [])
         self.request.assert_not_called()
+
+    def test_empty_and_corrupt_logs(self):
+        log = self.root / "eve.json"
+        log.touch()
+        self.invoke("--offline", "--no-charts", "--log", str(log))
+        log.write_bytes(b"bad json")
+        with self.assertRaises(SystemExit) as exc:
+            self.invoke("--offline", "--no-charts", "--log", str(log))
+        self.assertEqual(exc.exception.code, 3)
+        self.assertEqual(len(list(self.output.glob("*/report.json"))), 2)
 
     def test_telegram_status(self):
         self.settings = replace(
@@ -125,7 +137,11 @@ class ReportCommandTests(unittest.TestCase):
         self.assertEqual(set(self.output.iterdir()), {a, b})
 
     def test_single_format_with_charts(self):
-        self.invoke("--offline", "--format", "csv", "--log", str(self.root / "missing"))
+        with self.assertRaises(SystemExit) as exc:
+            self.invoke(
+                "--offline", "--format", "csv", "--log", str(self.root / "missing")
+            )
+        self.assertEqual(exc.exception.code, 3)
         folder = next(self.output.iterdir())
         self.assertTrue((folder / "report.csv").is_file())
         self.assertFalse((folder / "report.json").exists())
