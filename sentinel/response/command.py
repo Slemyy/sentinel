@@ -7,7 +7,8 @@ from sentinel.analysis.detection.command import collect_threats, detection_parse
 from sentinel.analysis.risk.levels import load_weights
 from sentinel.analysis.risk.scoring import score_threats
 from sentinel.config import Settings
-from sentinel.response.actions import Response, respond
+from sentinel.response.actions import Response, decide, respond
+from sentinel.response.cards import log_threat
 from sentinel.response.delivery import notify
 
 logger = logging.getLogger("sentinel.response")
@@ -60,13 +61,18 @@ def execute(
         parser.error(str(error))
 
     threats = score_threats(collect_threats(args, settings, sources), settings, weights)
-    items = [respond(t, settings) for t in threats]
-    logger.info(
-        "Угроз — %d | имитаций — %d | достигли порога уведомлений — %d",
-        len(items),
-        sum(bool(r.simulation) for r in items),
-        sum(r.notify for r in items),
-    )
+    if getattr(args, "menu", False):
+        items = [decide(t, settings) for t in threats]
+        for item in items:
+            log_threat(item, settings)
+    else:
+        items = [respond(t, settings) for t in threats]
+        logger.info(
+            "Угроз — %d | имитаций — %d | достигли порога уведомлений — %d",
+            len(items),
+            sum(bool(r.simulation) for r in items),
+            sum(r.notify for r in items),
+        )
     if args.telegram or args.dry_run:
         notify(items, settings, args.dry_run, args.force_notify)
     return items

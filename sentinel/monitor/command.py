@@ -16,6 +16,7 @@ from sentinel.monitor.output import period_summary, startup
 from sentinel.monitor.reactions import Reactions
 from sentinel.monitor.reader import Reader
 from sentinel.monitor.state import Checkpoint
+from sentinel.monitor.terminal import controls, quiet_input
 from sentinel.monitor.window import Window
 from sentinel.reporting.command import save_report
 from sentinel.reporting.model import build_report
@@ -69,6 +70,7 @@ def monitor(args: Namespace, settings: Settings, stop: Event):
             )
         )
         startup(args, settings, position.offset if position else 0)
+        controls(menu=args.menu, colors=settings.console_colors)
         while True:
             window = Window(settings, context)
             reactions = Reactions(
@@ -114,6 +116,8 @@ def monitor(args: Namespace, settings: Settings, stop: Event):
                 context = window.context()
                 state.save(reader.position, context)
                 period_summary(report, path)
+                if not stop.is_set():
+                    controls(menu=args.menu, colors=settings.console_colors, brief=True)
             if final:
                 break
     logger.info("Мониторинг остановлен")
@@ -129,4 +133,5 @@ def follow(args: Namespace, settings: Settings):
         for sig in (signal.SIGINT, signal.SIGTERM):
             previous = signal.signal(sig, request_stop)
             stack.callback(signal.signal, sig, previous)
-        monitor(args, settings, stop)
+        with quiet_input():
+            monitor(args, settings, stop)

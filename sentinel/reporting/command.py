@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import logging
 import time
 from itertools import count
@@ -65,7 +66,23 @@ def main(settings: Settings, *, prog: str = "python -m sentinel.reporting") -> N
     parser.add_argument(
         "--follow", action="store_true", help="Следить за новыми строками EVE до Ctrl+C"
     )
+    parser.add_argument(
+        "--menu", action="store_true", help="Выбрать действие и параметры в терминале"
+    )
     args = parser.parse_args()
+    if args.menu:
+        from sentinel.menu import menu
+
+        menu(
+            args, settings, lambda options, config: run_report(options, config, parser)
+        )
+    else:
+        run_report(args, settings, parser)
+
+
+def run_report(
+    args: argparse.Namespace, settings: Settings, parser: argparse.ArgumentParser
+) -> None:
     if args.follow:
         from sentinel.monitor.command import follow
 
@@ -94,14 +111,19 @@ def main(settings: Settings, *, prog: str = "python -m sentinel.reporting") -> N
             "Не удалось сохранить отчёт в %s (%s)", args.output, type(error).__name__
         )
         parser.exit(1)
-    levels = report.summary["by_risk_level"]
-    logger.info(
-        "Риск | низкий %d | средний %d | высокий %d | критический %d",
-        levels["low"],
-        levels["medium"],
-        levels["high"],
-        levels["critical"],
-    )
-    logger.info("Отчёт сохранён в %s", path)
+    if args.menu:
+        from sentinel.monitor.output import period_summary
+
+        period_summary(report, path)
+    else:
+        levels = report.summary["by_risk_level"]
+        logger.info(
+            "Риск | низкий %d | средний %d | высокий %d | критический %d",
+            levels["low"],
+            levels["medium"],
+            levels["high"],
+            levels["critical"],
+        )
+        logger.info("Отчёт сохранён в %s", path)
     if sources["suricata"]["status"] == "error":
         parser.exit(3)
